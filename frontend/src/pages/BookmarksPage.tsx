@@ -45,11 +45,11 @@ export default function BookmarksPage() {
     <MainLayout>
       <div className="min-h-screen bg-brand-cream">
         {/* Header */}
-        <div className="bg-white border-b border-gray-100 px-8 h-14 flex items-center justify-between sticky top-0 z-30">
+        <div className="bg-white border-b border-gray-100 px-4 sm:px-8 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
               <Bookmark size={20} className="text-brand-orange" />
-              <h1 className="font-display font-black text-lg">
+              <h1 className="font-display font-semibold text-lg">
                 {language === 'vi' ? 'Câu hỏi đã bookmark' : 'Bookmarked Questions'}
               </h1>
             </div>
@@ -60,13 +60,13 @@ export default function BookmarksPage() {
           <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>← Dashboard</Button>
         </div>
 
-        <div className="px-6 sm:px-8 py-6 max-w-6xl mx-auto w-full">
+        <div className="notebook-page">
           {ids.length === 0 ? (
             <div className="card p-16 text-center">
-              <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-50 text-brand-orange flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto mb-4 rounded-lg bg-amber-50 text-brand-orange flex items-center justify-center">
                 <Bookmark size={28} />
               </div>
-              <h2 className="font-display font-black text-xl mb-2">
+              <h2 className="font-display font-semibold text-xl mb-2">
                 {language === 'vi' ? 'Chưa có bookmark nào' : 'No bookmarks yet'}
               </h2>
               <p className="text-sm text-gray-400 mb-6">
@@ -92,10 +92,10 @@ export default function BookmarksPage() {
                     <div className="flex items-center gap-4 px-5 py-4">
                       {/* Skill icon */}
                       <div className={clsx(
-                        'w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0',
+                        'w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0',
                         color === 'yellow' ? 'bg-amber-50 text-amber-600' :
                         color === 'orange' ? 'bg-blue-50 text-blue-600' :
-                        color === 'black' ? 'bg-emerald-50 text-emerald-600' : 'bg-purple-50 text-purple-600'
+                        color === 'black' ? 'bg-emerald-50 text-emerald-600' : 'bg-brand-gold-soft text-brand-orange-deep'
                       )}>
                         <SkillIcon size={20} />
                       </div>
@@ -103,14 +103,14 @@ export default function BookmarksPage() {
                       {/* Info */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
-                          <span className="text-xs font-black text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
+                          <span className="text-xs font-semibold text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
                             {q.code}
                           </span>
                           {q.isRepeated && (
-                            <span className="text-[10px] font-black px-2 py-0.5 bg-pink-500 text-white rounded uppercase">REPEATED</span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 bg-pink-500 text-white rounded uppercase">REPEATED</span>
                           )}
                           {q.isTrending && (
-                            <span className="text-[10px] font-black px-2 py-0.5 bg-brand-yellow text-brand-black rounded uppercase">HOT</span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 bg-brand-yellow text-brand-black rounded uppercase">HOT</span>
                           )}
                         </div>
                         <p className="text-sm font-bold text-gray-900 mb-0.5">

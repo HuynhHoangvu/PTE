@@ -1,186 +1,128 @@
-import React from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useDeferredValue, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { clsx } from "clsx";
+import { ChevronRight, Shuffle } from "lucide-react";
 import { questionsApi } from "../../api";
-import { QuestionSkill, QuestionType, QUESTION_TYPE_LABELS } from "../../types";
+import { MainLayout } from "../../components/layout/Sidebar";
+import { useTranslation } from "../../stores/languageStore";
+import { QUESTION_TYPE_LABELS, type Question, type QuestionSkill, type QuestionType } from "../../types";
 import { getQuestionListPreview } from "../../utils/questionListPreview";
 import { MobileBackHeader } from "../layout/MobileShell";
-import { MSkeleton } from "../ui";
-import { Shuffle, Check, Image, Headphones } from "lucide-react";
 
 const PAGE_SIZE = 20;
+type ListedQuestion = Question & { latestScore?: number | null; position?: number };
+type QuestionPage = { data: ListedQuestion[]; total: number };
 
-export default function MQuestionListPage() {
+function QuestionList({ mobile }: { mobile: boolean }) {
   const { skill, type } = useParams<{ skill: string; type: string }>();
   const navigate = useNavigate();
-  const qType = (type || "").toUpperCase() as QuestionType;
-  const skillKey = (skill || "").toUpperCase() as QuestionSkill;
-  const label = QUESTION_TYPE_LABELS[qType] || qType;
-  const [randomBusy, setRandomBusy] = React.useState(false);
+  const { language } = useTranslation();
+  const vi = language === "vi";
+  const qType = (type ?? "").toUpperCase() as QuestionType;
+  const skillKey = (skill ?? "").toUpperCase() as QuestionSkill;
+  const label = QUESTION_TYPE_LABELS[qType] ?? qType;
+  const searchLabel = qType.startsWith("READING_") || qType.startsWith("WRITING_") || qType === "SPEAKING_READ_ALOUD"
+    ? (vi ? "Tìm theo tên, nội dung hoặc mã" : "Search by title, text or code")
+    : (vi ? "Tìm theo tên hoặc mã" : "Search by title or code");
+  const back = "/practice/" + (skill ?? "");
+  const [search, setSearch] = useState("");
+  const [level, setLevel] = useState<NonNullable<Question["level"]> | "">("");
+  const [randomBusy, setRandomBusy] = useState(false);
+  const [randomError, setRandomError] = useState(false);
+  const deferredSearch = useDeferredValue(search.trim());
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, refetch } =
+    useInfiniteQuery<QuestionPage>({
+      queryKey: ["questions-list", skillKey, qType, deferredSearch, level],
+      queryFn: ({ pageParam }) => questionsApi.list({
+        type: qType, skill: skillKey, withPosition: true, search: deferredSearch || undefined, level: level || undefined, page: Number(pageParam), limit: PAGE_SIZE,
+      }),
+      initialPageParam: 1,
+      getNextPageParam: (last, pages) => pages.length * PAGE_SIZE < last.total ? pages.length + 1 : undefined,
+      enabled: Boolean(label),
+    });
 
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-  } = useInfiniteQuery({
-    queryKey: ["questions-list", qType],
-    queryFn: ({ pageParam = 1 }) =>
-      questionsApi.list({ type: qType, page: pageParam, limit: PAGE_SIZE }),
-    getNextPageParam: (last: any, pages) => {
-      const total = last.total ?? 0;
-      return pages.length * PAGE_SIZE < total ? pages.length + 1 : undefined;
-    },
-    initialPageParam: 1,
-    enabled: !!qType,
-  });
-
-  const questions = data?.pages.flatMap((p: any) => p.data ?? []) ?? [];
+  const questions = data?.pages.flatMap((page) => page.data) ?? [];
   const total = data?.pages[0]?.total ?? 0;
 
-  const goRandom = async () => {
-    if (!qType) return;
+  async function openRandom() {
     setRandomBusy(true);
+    setRandomError(false);
     try {
-      const q = await questionsApi.random({ type: qType, skill: skillKey });
-      if (q?.id) navigate(`/question/${q.id}`);
+      const question = await questionsApi.random({ type: qType, skill: skillKey, level: level || undefined });
+      if (question?.id) navigate("/question/" + question.id);
+      else setRandomError(true);
     } catch {
-      alert("Chưa có câu trong dạng này hoặc lỗi mạng. Thử lại sau.");
+      setRandomError(true);
     } finally {
       setRandomBusy(false);
     }
-  };
+  }
 
   return (
-    <div className="mobile-page-full">
-      <MobileBackHeader
-        title={label}
-        onBack={() => navigate(`/practice/${skill}`)}
-        right={
-          <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2.5 py-1 rounded-xl">
-            {total} câu
-          </span>
-        }
-      />
+    <>
+      {mobile && <MobileBackHeader title={vi ? "Ngân hàng câu hỏi" : "Question bank"} onBack={() => navigate(back)} />}
+      <div className={mobile ? "practice-mobile-body" : undefined}>
+        <div className="notebook-page space-y-5">
+          {!mobile && <Link to={back} className="text-sm font-medium text-brand-gold hover:underline">← {vi ? "Các dạng bài" : "Question types"}</Link>}
+          <header>
+            <h1 className="notebook-title">{label || (vi ? "Dạng bài không hợp lệ" : "Invalid question type")}</h1>
+            {!isLoading && <p className="mt-2 text-sm text-gray-600">{total} {vi ? "câu hỏi" : "questions"}</p>}
+          </header>
+          <div className="card flex flex-wrap items-end gap-3 p-3 sm:p-4">
+            <label className="min-w-36 grow space-y-1 text-xs font-semibold">
+              <span>{searchLabel}</span>
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="block h-10 w-full rounded-xl border border-green-100 bg-white px-3 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-xs font-semibold">
+              <span>{vi ? "Độ khó" : "Difficulty"}</span>
+              <select value={level} onChange={(event) => setLevel(event.target.value as typeof level)} className="block h-10 rounded-xl border border-green-100 bg-white px-3 text-sm">
+                <option value="">{vi ? "Tất cả" : "Any"}</option>
+                <option value="Easy">{vi ? "Dễ" : "Easy"}</option>
+                <option value="Medium">{vi ? "Trung bình" : "Medium"}</option>
+                <option value="Hard">{vi ? "Khó" : "Hard"}</option>
+              </select>
+            </label>
+            <button type="button" disabled={randomBusy || total === 0 || Boolean(deferredSearch)} onClick={openRandom} className="btn-ghost min-h-10 disabled:opacity-50">
+              <Shuffle size={15} /> {vi ? "Câu ngẫu nhiên" : "Random question"}
+            </button>
+          </div>
 
-      <div className="practice-mobile-body px-4 py-3 space-y-2">
-        <button
-          type="button"
-          onClick={goRandom}
-          disabled={randomBusy || isLoading || total === 0}
-          className="w-full py-3.5 rounded-2xl font-bold text-sm text-gray-900 bg-gradient-to-r from-amber-100 to-brand-gold/30 border-2 border-brand-gold/50 active:scale-[0.98] transition-all disabled:opacity-50 disabled:active:scale-100 flex items-center justify-center gap-2"
-        >
-          {randomBusy ? (
-            <>
-              <span className="w-4 h-4 border-2 border-gray-500 border-t-transparent rounded-full animate-spin" />
-              Đang chọn…
-            </>
-          ) : (
-            <>
-              <Shuffle size={16} />
-              <span>Câu ngẫu nhiên{total > 0 ? ` (trong ${total} câu)` : ""}</span>
-            </>
-          )}
-        </button>
-
-        {isLoading
-          ? Array.from({ length: 6 }).map((_, i) => (
-              <MSkeleton key={i} className="h-20 rounded-2xl" />
-            ))
-          : questions.map((q: any, idx: number) => (
-              <QuestionCard
-                key={q.id}
-                index={idx + 1}
-                question={q}
-                onPress={() => navigate(`/question/${q.id}`)}
-              />
-            ))}
-
-        {hasNextPage && (
-          <button
-            onClick={() => fetchNextPage()}
-            disabled={isFetchingNextPage}
-            className="w-full py-3 rounded-2xl border border-gray-200 text-sm font-bold text-gray-500 active:bg-gray-50 transition-colors"
-          >
-            {isFetchingNextPage ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-gray-300 border-t-brand-gold rounded-full animate-spin" />
-                Đang tải...
-              </span>
-            ) : (
-              "Tải thêm →"
-            )}
-          </button>
-        )}
-
-        <div className="h-4" />
+          {randomError && <p role="status" className="text-sm text-gray-600">{vi ? "Chưa tìm được câu ngẫu nhiên." : "No random question found."}</p>}
+          {isLoading && <p role="status" className="text-sm text-gray-600">{vi ? "Đang tải câu hỏi…" : "Loading questions…"}</p>}
+          {isError && <button className="btn-ghost" onClick={() => refetch()}>{vi ? "Thử tải lại" : "Retry"}</button>}
+          {!isLoading && !isError && questions.length === 0 && <p className="card p-5 text-sm text-gray-600">{vi ? "Chưa có câu phù hợp." : "No matching questions."}</p>}
+          {questions.length > 0 && <ul className="notebook-list">
+            {questions.map((question, index) => {
+              const score = question.latestScore;
+              const position = question.position ?? (!deferredSearch && !level ? index + 1 : undefined);
+              const title = getQuestionListPreview(question, 90) || label;
+              const numberLabel = position == null ? "" : `${vi ? "Câu" : "Question"} ${position}`;
+              const difficulty = vi
+                ? { Easy: "Dễ", Medium: "Trung bình", Hard: "Khó" }[question.level]
+                : question.level;
+              return (
+                <li key={question.id}>
+                  <Link to={"/question/" + question.id} className="notebook-row">
+                    <span className="min-w-0 grow">
+                      <span className="block font-semibold">{numberLabel && <>{numberLabel} · </>}{title}</span>
+                      <span className="mt-0.5 block text-xs text-gray-600" title={question.code}>{difficulty}</span>
+                    </span>
+                    <span className="shrink-0 text-xs tabular-nums text-brand-gold">{score != null ? `${score} ${vi ? "đ" : "pts"}` : (vi ? "Chưa luyện" : "Not attempted")}</span>
+                    <ChevronRight size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>}
+          {hasNextPage && <button type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage} className="btn-ghost disabled:opacity-50">{vi ? "Tải thêm" : "Load more"}</button>}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
-
-function QuestionCard({
-  index,
-  question,
-  onPress,
-}: {
-  index: number;
-  question: any;
-  onPress: () => void;
-}) {
-  const hasDone = question.latestScore !== undefined && question.latestScore !== null;
-  const preview = getQuestionListPreview(question, 80);
-
-  return (
-    <button
-      onClick={onPress}
-      className="w-full m-card-elevated rounded-2xl px-4 py-3.5 text-left active:scale-[0.98] transition-all flex items-start gap-3"
-    >
-      <div
-        className={clsx(
-          "w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black flex-shrink-0 mt-0.5",
-          hasDone
-            ? "bg-green-100 text-green-700"
-            : "bg-gray-100 text-gray-500"
-        )}
-      >
-        {hasDone ? <Check size={14} strokeWidth={3} /> : index}
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-bold text-gray-900 leading-snug line-clamp-2">
-          {preview || `Câu ${index}`}
-        </p>
-        {question.imageUrl && (
-          <span className="inline-flex items-center gap-1 text-[10px] text-blue-600 font-semibold mt-0.5 mr-2">
-            <Image size={11} /> Có hình ảnh
-          </span>
-        )}
-        {question.audioUrl && (
-          <span className="inline-flex items-center gap-1 text-[10px] text-purple-600 font-semibold mt-0.5">
-            <Headphones size={11} /> Có audio
-          </span>
-        )}
-      </div>
-
-      <div className="flex-shrink-0 flex flex-col items-end gap-1">
-        {hasDone && (
-          <span className="text-[11px] font-black text-green-600 bg-green-50 px-2 py-0.5 rounded-lg">
-            {(question.latestScore ?? question.userScore) as number}đ
-          </span>
-        )}
-        <svg
-          className="w-4 h-4 text-gray-300"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.5}
-          viewBox="0 0 24 24"
-        >
-          <path d="M9 18l6-6-6-6" strokeLinecap="round" />
-        </svg>
-      </div>
-    </button>
-  );
+export default function MQuestionListPage() {
+  return <div className="mobile-page-full"><QuestionList mobile /></div>;
+}
+export function DesktopQuestionListPage() {
+  return <MainLayout><QuestionList mobile={false} /></MainLayout>;
 }

@@ -12,6 +12,7 @@ export interface QuestionListQuery {
   isRepeated?: boolean;
   bookmarked?: boolean;
   search?: string;
+  withPosition?: string;
   page?: number;
   limit?: number;
 }
@@ -41,7 +42,12 @@ export class QuestionsService {
     if (isTrending !== undefined) qb.andWhere('q.isTrending = :isTrending', { isTrending });
     if (isRepeated !== undefined) qb.andWhere('q.isRepeated = :isRepeated', { isRepeated });
     if (search) {
-      qb.andWhere('(q.title ILIKE :s OR q.code ILIKE :s)', { s: `%${search}%` });
+      const byVisibleText = (type?.startsWith('READING_') || type?.startsWith('WRITING_') ||
+        type === QuestionType.SPEAKING_READ_ALOUD);
+      const fields = byVisibleText
+        ? '(q.title ILIKE :s OR q.code ILIKE :s OR q.content ILIKE :s)'
+        : '(q.title ILIKE :s OR q.code ILIKE :s)';
+      qb.andWhere(fields, { s: `%${search}%` });
     }
   }
 
@@ -52,7 +58,7 @@ export class QuestionsService {
     const qb = this.questionRepo.createQueryBuilder('q');
     this.applyListFilters(qb, query);
 
-    qb.orderBy('q.code', 'ASC');
+    qb.orderBy('q.code', 'ASC').addOrderBy('q.id', 'ASC');
     qb.skip((page - 1) * limit).take(limit);
 
     const [questions, total] = await qb.getManyAndCount();
@@ -74,6 +80,26 @@ export class QuestionsService {
           };
         }),
       );
+    }
+
+    if (query.withPosition === 'true' && query.type && questions.length > 0) {
+      // Rank against the complete question type before search, difficulty or pagination.
+      const ranked = this.questionRepo.createQueryBuilder('q')
+        .select('q.id', 'id')
+        .addSelect('ROW_NUMBER() OVER (ORDER BY q.code ASC, q.id ASC)', 'position');
+      this.applyListFilters(ranked, { type: query.type, skill: query.skill });
+      const positions = await this.questionRepo.manager.createQueryBuilder()
+        .select('ranked.id', 'id')
+        .addSelect('ranked.position', 'position')
+        .from(`(${ranked.getQuery()})`, 'ranked')
+        .where('ranked.id IN (:...questionIds)', { questionIds: questions.map((question) => question.id) })
+        .setParameters(ranked.getParameters())
+        .getRawMany<{ id: string; position: string }>();
+      const positionById = new Map(positions.map(({ id, position }) => [id, Number(position)]));
+      questionsWithScore = questionsWithScore.map((question) => ({
+        ...question,
+        position: positionById.get(question.id),
+      }));
     }
 
     return {

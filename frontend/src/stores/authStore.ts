@@ -48,9 +48,8 @@ export const useAuthStore = create<AuthStore>()(
       register: async (email, fullName, password) => {
         set({ isLoading: true });
         try {
-          const { user, token } = await authApi.register({ email, fullName, password });
-          localStorage.setItem('fly_edu_token', token);
-          set({ user, token, isLoading: false });
+          await authApi.register({ email, fullName, password });
+          set({ isLoading: false });
         } catch (e) {
           set({ isLoading: false });
           throw e;

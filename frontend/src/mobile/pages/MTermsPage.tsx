@@ -20,8 +20,8 @@ export function MTermsPage() {
           <BrandLogo theme="light" size="sm" />
         </div>
 
-        <div className="m-card-elevated rounded-3xl bg-white p-6 text-sm leading-relaxed text-gray-800 shadow-sm space-y-4">
-          <h1 className="font-display text-2xl font-black text-gray-900 border-b pb-2">
+        <div className="card bg-white p-6 text-sm leading-relaxed text-gray-800 space-y-4">
+          <h1 className="font-display text-2xl font-semibold text-gray-900 border-b pb-2">
             Điều Khoản Sử Dụng
           </h1>
 

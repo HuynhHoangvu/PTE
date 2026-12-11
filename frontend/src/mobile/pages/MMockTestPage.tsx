@@ -15,7 +15,6 @@ import {
   Check, 
   AlertTriangle, 
   ArrowRight, 
-  Target, 
   ClipboardList, 
   CheckCircle2 
 } from "lucide-react";
@@ -33,27 +32,26 @@ function PreTestModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 bg-white rounded-3xl shadow-2xl overflow-hidden">
+      <div className="fixed inset-0 z-40 bg-black/50 " onClick={onClose} />
+      <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[20px] bg-white">
         {/* Header */}
         <div
-          className="px-6 pt-8 pb-6 text-center"
-          style={{ background: "linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)" }}
+          className="px-6 pt-6 pb-5 text-center bg-brand-mint"
         >
-          <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-white/10 text-brand-gold-bright flex items-center justify-center">
+          <div className="w-14 h-14 mx-auto mb-3 rounded-lg bg-white text-brand-primary flex items-center justify-center">
             <ClipboardCheck size={28} />
           </div>
-          <h2 className="font-display font-black text-xl text-white">Chuẩn bị thi</h2>
-          <p className="text-sm text-white/60 mt-1">{test.title}</p>
-          <div className="mt-3 inline-flex items-center gap-2 bg-white/10 rounded-xl px-4 py-2">
-            <Clock size={16} className="text-brand-gold-bright" />
-            <span className="font-bold text-white">{test.durationMinutes} phút</span>
+          <h2 className="font-display font-semibold text-xl text-brand-ink">Chuẩn bị thi</h2>
+          <p className="text-sm text-brand-ink/80 mt-1">{test.title}</p>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2">
+            <Clock size={16} className="text-brand-primary" />
+            <span className="font-bold text-brand-ink">{test.durationMinutes} phút</span>
           </div>
         </div>
 
         {/* Checklist */}
         <div className="px-6 py-5 space-y-3">
-          <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-4">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">
             Kiểm tra trước khi thi
           </p>
 
@@ -66,14 +64,14 @@ function PreTestModal({
               key={item.key}
               onClick={() => setChecks((c) => ({ ...c, [item.key]: !c[item.key] }))}
               className={clsx(
-                "w-full flex items-center gap-3 p-4 rounded-2xl border-2 transition-all active:scale-[0.98] text-left",
+                "w-full flex items-center gap-3 p-4 rounded-lg border-2 transition-all active:scale-[0.98] text-left",
                 checks[item.key]
                   ? "border-green-400 bg-green-50"
                   : "border-gray-200 bg-gray-50"
               )}
             >
               <div className={clsx(
-                "w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border-2 transition-all",
+                "w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 border-2 transition-all",
                 checks[item.key] ? "bg-green-100 border-green-400 text-green-700" : "bg-white border-gray-200 text-gray-500"
               )}>
                 {checks[item.key] ? <Check size={18} strokeWidth={3} /> : <item.Icon size={18} />}
@@ -87,7 +85,7 @@ function PreTestModal({
         </div>
 
         {/* Warning */}
-        <div className="mx-6 mb-4 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-start gap-2.5">
+        <div className="mx-6 mb-4 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex items-start gap-2.5">
           <AlertTriangle size={16} className="text-amber-700 shrink-0 mt-0.5" />
           <p className="text-xs text-amber-700 font-medium leading-relaxed">
             Trong khi thi: <strong>không có nút Back</strong>, không thoát app. Timer sẽ chạy liên tục.
@@ -100,9 +98,9 @@ function PreTestModal({
             onClick={onStart}
             disabled={!allChecked}
             className={clsx(
-              "w-full py-4 rounded-2xl font-bold text-base transition-all active:scale-[0.97] flex items-center justify-center gap-2",
+              "w-full py-4 rounded-lg font-bold text-base transition-all active:scale-[0.97] flex items-center justify-center gap-2",
               allChecked
-                ? "bg-brand-gold text-white shadow-gold-sm"
+                ? "bg-brand-gold text-white "
                 : "bg-gray-100 text-gray-400 cursor-not-allowed"
             )}
           >
@@ -190,26 +188,18 @@ export default function MMockTestPage() {
 
   return (
     <>
-      <MobileHeader
-        title="Thi thử"
-        subtitle="Mock Test PTE Academic"
-        right={
-          <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-1.5">
-            <span className="text-[10px] font-black text-red-500 uppercase tracking-wide">Exam Mode</span>
-          </div>
-        }
-      />
+      <MobileHeader title="Thi thử" />
 
       <div className="px-4 space-y-3 pb-6">
         {/* Tabs */}
-        <div className="flex gap-2 p-1 bg-gray-100 rounded-2xl">
+        <div className="flex gap-2 border-b border-gray-200">
           {(["library", "history"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className={clsx(
-                "flex-1 py-2.5 rounded-xl text-sm font-bold transition-all",
-                tab === t ? "bg-white text-gray-900 shadow-sm" : "text-gray-400"
+                "flex-1 border-b-2 py-2.5 text-sm font-semibold transition-colors",
+                tab === t ? "border-brand-gold text-brand-gold" : "border-transparent text-gray-600"
               )}
             >
               {t === "library" ? "Thư viện đề" : "Lịch sử"}
@@ -220,22 +210,8 @@ export default function MMockTestPage() {
         {/* Library */}
         {tab === "library" && (
           <div className="space-y-2.5">
-            {/* Exam tips banner */}
-            <div
-              className="rounded-2xl px-4 py-3 flex items-center gap-3"
-              style={{ background: "linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)" }}
-            >
-              <div className="w-10 h-10 rounded-xl bg-white/10 text-brand-gold-bright flex items-center justify-center shrink-0">
-                <Target size={20} />
-              </div>
-              <div>
-                <p className="font-bold text-sm text-white">Mô phỏng thi thật</p>
-                <p className="text-xs text-white/50">Làm trong 1 lần • Không được back • Timer chạy liên tục</p>
-              </div>
-            </div>
-
             {isLoading && Array.from({ length: 3 }).map((_, i) => (
-              <MSkeleton key={i} className="h-24 rounded-2xl" />
+              <MSkeleton key={i} className="h-24 rounded-lg" />
             ))}
 
             {!isLoading && (tests || []).length === 0 && (
@@ -250,11 +226,11 @@ export default function MMockTestPage() {
                 <button
                   key={mt.id}
                   onClick={() => handleTestClick(mt)}
-                  className="w-full bg-white rounded-2xl p-4 flex items-center gap-3 active:scale-[0.98] transition-transform text-left shadow-sm border border-gray-100"
+                  className="notebook-row card"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-amber-50 flex flex-col items-center justify-center flex-shrink-0 border border-amber-100">
-                    <span className="text-[8px] font-black text-amber-500 uppercase">PTE</span>
-                    <span className="font-display font-black text-lg text-amber-700 leading-none">
+                  <div className="w-12 h-12 rounded-lg bg-amber-50 flex flex-col items-center justify-center flex-shrink-0 border border-amber-100">
+                    <span className="text-[8px] font-semibold text-amber-500 uppercase">PTE</span>
+                    <span className="font-display font-semibold text-lg text-amber-700 leading-none">
                       {mt.code?.replace(/\D/g, "").slice(-2) || "??"}
                     </span>
                   </div>
@@ -275,7 +251,7 @@ export default function MMockTestPage() {
                     <button
                       onClick={(e) => handleDownload(mt, e)}
                       className={clsx(
-                        "w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 border transition-all",
+                        "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 border transition-all",
                         offlineMap[mt.id]
                           ? "bg-green-50 border-green-300 text-green-600"
                           : "bg-gray-50 border-gray-200 text-gray-400"
@@ -295,7 +271,7 @@ export default function MMockTestPage() {
                       )}
                     </button>
                     <div className={clsx(
-                      "w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm",
+                      "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm",
                       status === "progress" ? "bg-amber-400" : "bg-brand-gold"
                     )}>
                       <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
@@ -325,10 +301,10 @@ export default function MMockTestPage() {
                       ? navigate(`/mock-test/result/${h.id}`)
                       : navigate(`/mock-test/${h.mockTestId}`)
                   }
-                  className="w-full bg-white rounded-2xl p-4 flex items-center gap-3 active:scale-[0.98] transition-transform text-left shadow-sm border border-gray-100"
+                  className="notebook-row card"
                 >
                   <div className={clsx(
-                    "w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0",
+                    "w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0",
                     h.status === "COMPLETED" ? "bg-green-50 text-green-600" : "bg-amber-50 text-amber-600"
                   )}>
                     {h.status === "COMPLETED" ? <CheckCircle2 size={24} /> : <Clock size={24} />}
@@ -343,7 +319,7 @@ export default function MMockTestPage() {
                   </div>
                   <div className="text-right">
                     {h.totalScore != null && (
-                      <p className="font-display font-black text-lg text-brand-gold">{h.totalScore}<span className="text-xs text-gray-400">/90</span></p>
+                      <p className="font-display font-semibold text-lg text-brand-gold">{h.totalScore}<span className="text-xs text-gray-400">/90</span></p>
                     )}
                     <MBadge color={h.status === "COMPLETED" ? "green" : "gold"}>
                       {h.status === "COMPLETED" ? "Xong" : "Dang làm"}

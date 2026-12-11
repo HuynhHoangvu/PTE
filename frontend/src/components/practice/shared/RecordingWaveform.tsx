@@ -55,13 +55,13 @@ export function RecordingWaveform({ audioUrl, durationSec }: RecordingWaveformPr
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3">
+    <div className="bg-white rounded-lg border border-gray-100 shadow-sm px-4 py-3">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={togglePlay}
           aria-label={isPlaying ? "Tạm dừng phát lại bản ghi âm" : "Phát lại bản ghi âm của bạn"}
-          className="w-10 h-10 rounded-xl bg-brand-gold flex items-center justify-center flex-shrink-0 shadow-gold-sm active:scale-95 transition-transform"
+          className="w-10 h-10 rounded-lg bg-brand-gold flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform"
         >
           {isPlaying ? (
             <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">

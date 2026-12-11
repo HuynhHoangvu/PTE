@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
+import { useTranslation } from '../../stores/languageStore';
 import { formatAuthError } from '../../utils/authErrors';
 
 declare global {
@@ -49,8 +50,11 @@ export function GoogleSignIn({
   variant?: 'login' | 'register';
 }) {
   const navigate = useNavigate();
+  const { language } = useTranslation();
+  const vi = language === "vi";
   const loginWithGoogle = useAuthStore((s) => s.loginWithGoogle);
   const divRef = useRef<HTMLDivElement>(null);
+  const widthRef = useRef<HTMLDivElement>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
 
@@ -66,65 +70,78 @@ export function GoogleSignIn({
         await loginWithGoogle(response.credential);
         navigate('/dashboard');
       } catch (e: unknown) {
-        onError(formatAuthError(e));
+        onError(formatAuthError(e, language));
       }
     };
 
+    const container = widthRef.current;
+    if (!container) return;
+    let previousWidth = 0;
+    let initialized = false;
+
     const render = () => {
       const el = divRef.current;
-      if (!el || !window.google?.accounts?.id) return;
+      const googleId = window.google?.accounts?.id;
+      const width = Math.min(380, Math.floor(container.clientWidth));
+      if (!el || !googleId || width <= 0 || width === previousWidth) return;
       try {
-        window.google.accounts.id.initialize({ client_id: clientId, callback });
-        window.google.accounts.id.renderButton(el, {
+        if (!initialized) {
+          googleId.initialize({ client_id: clientId, callback });
+          initialized = true;
+        }
+        el.replaceChildren();
+        googleId.renderButton(el, {
           type: 'standard',
           theme: 'outline',
           size: 'large',
-          width: 380,
+          width,
           text: variant === 'register' ? 'signup_with' : 'signin_with',
-          locale: 'vi',
+          locale: language,
           shape: 'rectangular',
           logo_alignment: 'left',
         });
+        previousWidth = width;
         setIsReady(true);
       } catch {
-        const msg =
-          'Google Sign-In chưa sẵn sàng. Kiểm tra Authorized JavaScript origins trong Google Cloud Console.';
+        const msg = vi ? 'Google Sign-In chưa sẵn sàng. Hãy kiểm tra cấu hình tên miền.' : 'Google sign-in is unavailable. Check the authorized site configuration.';
         setInitError(msg);
         onError(msg);
       }
     };
 
-    const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
-    if (existing) {
-      if (window.google?.accounts?.id) render();
-      else existing.addEventListener('load', render);
-      return () => existing.removeEventListener('load', render);
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.onload = render;
-    script.onerror = () => {
-      const msg = 'Không tải được Google Sign-In script. Kiểm tra mạng hoặc trình duyệt.';
+    const onScriptError = () => {
+      const msg = vi ? 'Không tải được Google Sign-In. Hãy kiểm tra kết nối hoặc trình duyệt.' : 'Could not load Google sign-in. Check your connection or browser.';
       setInitError(msg);
       onError(msg);
     };
-    document.body.appendChild(script);
+    const src = 'https://accounts.google.com/gsi/client';
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+    const script = existing ?? document.createElement('script');
+    script.addEventListener('load', render);
+    script.addEventListener('error', onScriptError);
+    if (!existing) {
+      script.src = src;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+    const observer = new ResizeObserver(render);
+    observer.observe(container);
+    render();
     return () => {
-      script.onload = null;
-      script.onerror = null;
+      observer.disconnect();
+      script.removeEventListener('load', render);
+      script.removeEventListener('error', onScriptError);
     };
-  }, [clientId, loginWithGoogle, navigate, onError, variant]);
+  }, [clientId, language, loginWithGoogle, navigate, onError, variant, vi]);
 
   return (
     <div className="w-full">
-      <div className="flex min-h-[44px] justify-center items-center w-full relative">
+      <div ref={widthRef} className="relative flex min-h-11 w-full items-center justify-center">
         {/* Placeholder while GIS script downloads */}
         {!isReady && (
           <div className="w-full max-w-[380px] h-[44px] flex items-center justify-center gap-2.5 border border-gray-200 rounded-xl bg-white text-gray-700 font-semibold text-xs shadow-sm">
             <GoogleIcon />
-            <span>Tiếp tục với Google</span>
+            <span>{vi ? "Tiếp tục với Google" : "Continue with Google"}</span>
           </div>
         )}
         {/* Isolated DOM container exclusively for Google GIS. React NEVER puts children in this div */}

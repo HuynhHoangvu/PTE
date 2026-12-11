@@ -32,7 +32,7 @@ const SKILL_COLOR_CLASSES: Record<string, string> = {
   SPEAKING: "bg-amber-50 text-amber-600",
   WRITING: "bg-blue-50 text-blue-600",
   READING: "bg-emerald-50 text-emerald-600",
-  LISTENING: "bg-purple-50 text-purple-600",
+  LISTENING: "bg-brand-gold-soft text-brand-orange-deep",
 };
 
 export default function MBookmarksPage() {
@@ -87,9 +87,9 @@ export default function MBookmarksPage() {
         {!isLoading && !isError && (questions as any[]).map((q: any) => {
           const IconComp = SKILL_ICON[q.skill] || Bookmark;
           return (
-            <div key={q.id} className="m-card-elevated rounded-2xl p-4 motion-safe:animate-fade-in">
+            <div key={q.id} className="m-card-elevated rounded-lg p-4 ">
               <div className="flex items-start gap-3">
-                <div className={clsx("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0", SKILL_COLOR_CLASSES[q.skill] || "bg-brand-gold-soft text-brand-gold")}>
+                <div className={clsx("w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0", SKILL_COLOR_CLASSES[q.skill] || "bg-brand-gold-soft text-brand-gold")}>
                   <IconComp size={18} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -114,7 +114,7 @@ export default function MBookmarksPage() {
               </button>
               <button
                 onClick={() => handleRemove(q.id)}
-                className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400 flex-shrink-0 motion-safe:active:scale-95 transition-transform"
+                className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 flex-shrink-0 motion-safe:active:scale-95 transition-transform"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" />

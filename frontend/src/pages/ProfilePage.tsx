@@ -61,28 +61,28 @@ export default function ProfilePage() {
     <MainLayout>
       <div className="min-h-screen bg-brand-cream">
         {/* Header */}
-        <div className="bg-white border-b border-gray-100 px-8 h-14 flex items-center justify-between sticky top-0 z-30">
-          <h1 className="font-display font-black text-lg">{t('profile.myProfile')}</h1>
+        <div className="bg-white border-b border-gray-100 px-4 sm:px-8 min-h-14 flex items-center justify-between ">
+          <h1 className="font-display font-semibold text-lg">{t('profile.myProfile')}</h1>
           <Button variant="yellow" size="sm" onClick={() => setEditing(true)}>
             <Edit3 size={14} className="mr-1 inline" /> {t('common.edit')}
           </Button>
         </div>
 
-        <div className="px-8 py-6 max-w-5xl mx-auto space-y-6">
+        <div className="notebook-page space-y-6">
           {/* Profile Card */}
           <div className="card p-6">
-            <div className="flex items-start gap-6">
+            <div className="flex flex-wrap items-start gap-5">
               {/* Avatar */}
               <div className="relative flex-shrink-0">
                 {profile?.avatarUrl ? (
-                  <img src={profile.avatarUrl} alt={profile.fullName} className="w-20 h-20 rounded-2xl object-cover" />
+                  <img src={profile.avatarUrl} alt={profile.fullName} className="w-20 h-20 rounded-lg object-cover" />
                 ) : (
-                  <div className="w-20 h-20 rounded-2xl bg-brand-yellow flex items-center justify-center font-display font-black text-2xl text-brand-black">
+                  <div className="w-20 h-20 rounded-lg bg-brand-yellow flex items-center justify-center font-display font-semibold text-2xl text-brand-black">
                     {initials}
                   </div>
                 )}
                 {myRank !== undefined && myRank >= 0 && (
-                  <div className="absolute -bottom-2 -right-2 w-7 h-7 bg-brand-orange rounded-full flex items-center justify-center text-white text-xs font-black">
+                  <div className="absolute -bottom-2 -right-2 w-7 h-7 bg-brand-orange rounded-full flex items-center justify-center text-white text-xs font-semibold">
                     #{myRank + 1}
                   </div>
                 )}
@@ -113,7 +113,7 @@ export default function ProfilePage() {
                   </div>
                 ) : (
                   <>
-                    <h2 className="font-display font-black text-xl text-gray-900">{profile?.fullName || user?.fullName}</h2>
+                    <h2 className="font-display font-semibold text-xl text-gray-900">{profile?.fullName || user?.fullName}</h2>
                     <p className="text-sm text-gray-400 mt-0.5">{profile?.email || user?.email}</p>
                     <div className="flex items-center gap-3 mt-3">
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-md">
@@ -132,9 +132,9 @@ export default function ProfilePage() {
               {/* Score - Only show for normal users */}
               {!isAdminOrTeacher && (
                 <div className="text-center flex-shrink-0">
-                  <div className="bg-brand-black rounded-2xl px-6 py-4">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-gray-500 mb-1">{t('dashboard.avgScore')}</p>
-                    <p className="font-display font-black text-4xl text-brand-yellow leading-none">
+                  <div className="bg-brand-black rounded-lg px-6 py-4">
+                    <p className="text-[9px] font-semibold uppercase tracking-widest text-gray-500 mb-1">{t('dashboard.avgScore')}</p>
+                    <p className="font-display font-semibold text-4xl text-brand-yellow leading-none">
                       {Math.round(stats?.avgScore || 0)}
                     </p>
                     <p className="text-[10px] text-gray-500 mt-1">/ 90 {t('common.pts')}</p>
@@ -146,7 +146,7 @@ export default function ProfilePage() {
 
           {/* Language Selection Card */}
           <div className="card p-6">
-            <h3 className="font-display font-black text-base mb-1">{t('profile.language')}</h3>
+            <h3 className="font-display font-semibold text-base mb-1">{t('profile.language')}</h3>
             <p className="text-xs text-gray-500 mb-4">{t('profile.selectLanguage')}</p>
             <LanguageSwitcher variant="settings" />
           </div>
@@ -154,7 +154,7 @@ export default function ProfilePage() {
           {/* Admin Info Section */}
           {isAdminOrTeacher && (
             <div className="card p-6">
-              <h3 className="font-display font-black text-base mb-4">{t('profile.adminInfo')}</h3>
+              <h3 className="font-display font-semibold text-base mb-4">{t('profile.adminInfo')}</h3>
               <div className="space-y-4">
                 <p className="text-sm text-gray-600">
                   {language === 'vi' ? (
@@ -173,18 +173,18 @@ export default function ProfilePage() {
           {/* Stats Grid - Only show for normal users */}
           {!isAdminOrTeacher && (
             <>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {[
                   { label: t('profile.totalPracticed'), value: stats?.totalAttempts || 0, icon: FileText, color: 'text-purple-600', bg: 'bg-purple-50' },
                   { label: t('profile.currentStreak'), value: `${profile?.streakDays || 0} ${t('common.days')}`, icon: Flame, color: 'text-amber-500', bg: 'bg-amber-50' },
                 ].map((s) => (
                   <div key={s.label} className="card p-5 flex items-center gap-4">
-                    <div className={clsx("w-12 h-12 rounded-xl flex items-center justify-center text-2xl", s.bg)}>
+                    <div className={clsx("w-12 h-12 rounded-lg flex items-center justify-center text-2xl", s.bg)}>
                       <s.icon size={22} className={s.color} />
                     </div>
                     <div>
                       <p className="text-xs text-gray-400 font-semibold">{s.label}</p>
-                      <p className="font-display font-black text-2xl text-gray-900">{s.value}</p>
+                      <p className="font-display font-semibold text-2xl text-gray-900">{s.value}</p>
                     </div>
                   </div>
                 ))}
@@ -193,7 +193,7 @@ export default function ProfilePage() {
               {/* Per-Skill Stats */}
               {stats?.skillStats && (
                 <div className="card p-6">
-                  <h3 className="font-display font-black text-base mb-4">{t('profile.skillStats')}</h3>
+                  <h3 className="font-display font-semibold text-base mb-4">{t('profile.skillStats')}</h3>
                   <div className="space-y-4">
                     {Object.entries(stats.skillStats).map(([skill, data]: [string, any]) => {
                       const avg = Math.round(data.avgScore || 0);
@@ -204,12 +204,12 @@ export default function ProfilePage() {
                             <span className="text-sm font-bold text-gray-700">{skillLabels[skill] || skill}</span>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-gray-400">{data.count} {t('common.questions')}</span>
-                              <span className="text-sm font-black text-brand-orange">{avg}/90</span>
+                              <span className="text-sm font-semibold text-brand-orange">{avg}/90</span>
                             </div>
                           </div>
                           <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-brand-yellow to-brand-orange rounded-full transition-all duration-500"
+                              className="h-full bg-brand-gold rounded-full transition-all duration-500"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -224,7 +224,7 @@ export default function ProfilePage() {
               {stats?.recentAttempts && stats.recentAttempts.length > 0 && (
                 <div className="card overflow-hidden">
                   <div className="px-5 py-3.5 border-b border-gray-100">
-                    <h3 className="font-display font-black text-sm">{t('profile.recentHistory')}</h3>
+                    <h3 className="font-display font-semibold text-sm">{t('profile.recentHistory')}</h3>
                   </div>
                   {stats.recentAttempts.map((a: any) => {
                     const SkillIcon = a.skill === 'SPEAKING' ? Mic : a.skill === 'WRITING' ? PenTool : a.skill === 'READING' ? BookOpen : Headphones;
@@ -238,7 +238,7 @@ export default function ProfilePage() {
                           <p className="text-[10px] text-gray-400">{a.questionType?.replace(/_/g, ' ')}</p>
                         </div>
                         <div className="text-right flex-shrink-0">
-                          <p className="text-sm font-black text-brand-orange">{a.score || '-'}</p>
+                          <p className="text-sm font-semibold text-brand-orange">{a.score || '-'}</p>
                           <p className="text-[10px] text-gray-400">{new Date(a.createdAt).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}</p>
                         </div>
                       </div>
@@ -251,7 +251,7 @@ export default function ProfilePage() {
               {leaderboard && leaderboard.length > 0 && (
                 <div className="card overflow-hidden">
                   <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
-                    <h3 className="font-display font-black text-sm flex items-center gap-1.5">
+                    <h3 className="font-display font-semibold text-sm flex items-center gap-1.5">
                       <Trophy size={16} className="text-brand-gold" /> {t('profile.leaderboard')}
                     </h3>
                     <span className="text-[10px] text-gray-400">{t('common.topLearners')} ({leaderboard.length})</span>
@@ -264,14 +264,14 @@ export default function ProfilePage() {
                         isMe ? 'bg-brand-yellow-soft border-brand-yellow/30' : 'hover:bg-gray-50'
                       )}>
                         <span className={clsx(
-                          'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black flex-shrink-0',
+                          'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold flex-shrink-0',
                           idx === 0 ? 'bg-amber-400 text-gray-950 font-extrabold shadow-sm' :
                           idx === 1 ? 'bg-slate-300 text-slate-800 font-bold' :
                           idx === 2 ? 'bg-amber-700 text-white font-bold' : 'bg-gray-100 text-gray-500'
                         )}>
                           #{idx + 1}
                         </span>
-                        <div className="w-8 h-8 bg-brand-black rounded-lg flex items-center justify-center text-brand-yellow text-xs font-black flex-shrink-0">
+                        <div className="w-8 h-8 bg-brand-black rounded-lg flex items-center justify-center text-brand-yellow text-xs font-semibold flex-shrink-0">
                           {u.fullName?.charAt(0)?.toUpperCase() || 'U'}
                         </div>
                         <div className="flex-1 min-w-0">
@@ -280,7 +280,7 @@ export default function ProfilePage() {
                           </p>
                           <p className="text-[10px] text-gray-400">{u.totalAttempts} {t('common.questions')} · {u.streakDays} {t('common.daysStreak')}</p>
                         </div>
-                        <span className="font-display font-black text-brand-orange">{Math.round(u.averageScore || 0)}/90</span>
+                        <span className="font-display font-semibold text-brand-orange">{Math.round(u.averageScore || 0)}/90</span>
                       </div>
                     );
                   })}

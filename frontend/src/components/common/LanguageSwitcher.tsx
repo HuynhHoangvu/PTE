@@ -53,7 +53,7 @@ export function LanguageSwitcher({ variant = 'pill', theme = 'light', className 
           className={clsx(
             "flex-1 flex items-center justify-between p-3.5 rounded-xl border transition-all text-left",
             language === 'vi'
-              ? "border-amber-400 bg-amber-500/10 text-gray-950 shadow-sm ring-1 ring-amber-400/50"
+              ? "border-brand-primary bg-brand-mint0/10 text-gray-950 shadow-sm ring-1 ring-amber-400/50"
               : "border-gray-200 bg-white hover:bg-gray-50 text-gray-700"
           )}
         >
@@ -73,7 +73,7 @@ export function LanguageSwitcher({ variant = 'pill', theme = 'light', className 
           className={clsx(
             "flex-1 flex items-center justify-between p-3.5 rounded-xl border transition-all text-left",
             language === 'en'
-              ? "border-amber-400 bg-amber-500/10 text-gray-950 shadow-sm ring-1 ring-amber-400/50"
+              ? "border-brand-primary bg-brand-mint0/10 text-gray-950 shadow-sm ring-1 ring-amber-400/50"
               : "border-gray-200 bg-white hover:bg-gray-50 text-gray-700"
           )}
         >
@@ -98,8 +98,8 @@ export function LanguageSwitcher({ variant = 'pill', theme = 'light', className 
         className={clsx(
           "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border",
           theme === 'dark'
-            ? "border-white/10 hover:border-amber-400/40 bg-white/5 hover:bg-white/10 text-white/90"
-            : "border-gray-200 hover:border-amber-400 bg-white hover:bg-gray-50 text-gray-700 shadow-xs",
+            ? "border-white/10 hover:border-brand-primary/40 bg-white/5 hover:bg-white/10 text-white/90"
+            : "border-gray-200 hover:border-brand-primary bg-white hover:bg-gray-50 text-gray-700 shadow-xs",
           className
         )}
         title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
@@ -130,8 +130,8 @@ export function LanguageSwitcher({ variant = 'pill', theme = 'light', className 
           "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all",
           language === 'vi'
             ? isDark
-              ? "bg-gradient-to-r from-amber-400 to-amber-500 text-gray-950 font-black shadow-sm"
-              : "bg-white text-gray-950 font-black shadow-sm border border-amber-400/80 ring-1 ring-amber-400/30"
+              ? "bg-brand-gold-soft text-brand-orange-deep font-semibold"
+              : "bg-white text-gray-950 font-black shadow-sm border border-brand-primary/80 ring-1 ring-amber-400/30"
             : isDark
               ? "text-gray-300 hover:text-white"
               : "text-slate-500 hover:text-slate-900"
@@ -148,8 +148,8 @@ export function LanguageSwitcher({ variant = 'pill', theme = 'light', className 
           "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all",
           language === 'en'
             ? isDark
-              ? "bg-gradient-to-r from-amber-400 to-amber-500 text-gray-950 font-black shadow-sm"
-              : "bg-white text-gray-950 font-black shadow-sm border border-amber-400/80 ring-1 ring-amber-400/30"
+              ? "bg-brand-gold-soft text-brand-orange-deep font-semibold"
+              : "bg-white text-gray-950 font-black shadow-sm border border-brand-primary/80 ring-1 ring-amber-400/30"
             : isDark
               ? "text-gray-300 hover:text-white"
               : "text-slate-500 hover:text-slate-900"

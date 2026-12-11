@@ -29,21 +29,21 @@ export function Button({
   ...props
 }: BtnProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 font-bold rounded-lg transition-all duration-150 active:scale-[0.98] motion-reduce:active:scale-100 disabled:opacity-50 disabled:cursor-not-allowed";
+    "inline-flex items-center justify-center gap-2 font-display font-extrabold rounded-2xl transition-all duration-150 active:scale-[0.98] motion-reduce:active:scale-100 disabled:opacity-50 disabled:cursor-not-allowed";
   const sizes = {
     sm: "px-3 py-1.5 text-xs",
-    md: "px-4 py-2 text-sm",
-    lg: "px-6 py-3 text-base",
+    md: "min-h-12 px-4 py-2 text-sm",
+    lg: "min-h-12 px-6 py-3 text-base",
   };
   const variants = {
     yellow:
-      "bg-brand-gold text-white hover:bg-brand-gold-bright shadow-gold-sm hover:shadow-gold-md",
+      "bg-brand-primary text-white hover:bg-brand-orange",
     orange: "bg-brand-orange text-white hover:bg-brand-orange-deep",
-    dark:   "bg-brand-black text-brand-gold hover:bg-brand-dark2",
+    dark:   "bg-brand-black text-white hover:bg-brand-dark2",
     ghost:
       "bg-transparent border border-gray-200 text-gray-600 hover:border-brand-gold/40 hover:text-brand-gold",
     outline:
-      "bg-white border-2 border-brand-gold text-brand-gold hover:bg-brand-gold-soft",
+      "bg-white border border-brand-gold text-brand-gold hover:bg-brand-gold-soft",
   };
   return (
     <button
@@ -107,7 +107,7 @@ export function ProgressBar({
     orange:   "bg-brand-orange",
     black:    "bg-brand-black",
     green:    "bg-green-500",
-    gradient: "bg-gradient-to-r from-brand-gold to-brand-gold-bright",
+    gradient: "bg-brand-gold",
   };
   return (
     <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">

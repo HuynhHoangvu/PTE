@@ -125,8 +125,8 @@ export const mockTestApi = {
   startAttempt: (id: string) => api.post(`/mock-tests/${id}/start`).then((r) => r.data),
   saveProgress: (attemptId: string, data: any) =>
     api.patch(`/mock-tests/attempts/${attemptId}/progress`, data).then((r) => r.data),
-  submitAttempt: (attemptId: string) =>
-    api.post(`/mock-tests/attempts/${attemptId}/submit`).then((r) => r.data),
+  submitAttempt: (attemptId: string, progress?: { answers: Record<string, unknown>; currentQuestionIndex: number; timeRemainingSeconds: number }) =>
+    api.post(`/mock-tests/attempts/${attemptId}/submit`, progress).then((r) => r.data),
 };
 
 // ── Payments ──────────────────────────────────────────────────────────────

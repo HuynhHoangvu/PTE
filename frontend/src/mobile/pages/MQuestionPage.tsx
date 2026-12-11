@@ -87,7 +87,7 @@ function QuestionBody({ question, attempts, onSubmit }: { question: Question; at
     if (type === "LISTENING_MCQ_MULTIPLE_ANSWER") {
       return (
         <div className="space-y-3 sm:space-y-4 pt-1">
-          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-2 sm:p-3 mx-3 sm:mx-5">
+          <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-2 sm:p-3 mx-3 sm:mx-5">
             <AudioPlayer src={question.audioUrl} countdownSeconds={7} showSpeedControl />
           </div>
           <MCQuestion question={question} multiple />
@@ -113,7 +113,7 @@ function QuestionBody({ question, attempts, onSubmit }: { question: Question; at
     return (
       <div className="space-y-3 sm:space-y-4 pt-1">
         {withAudio && (
-          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-2 sm:p-3 mx-3 sm:mx-5">
+          <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-2 sm:p-3 mx-3 sm:mx-5">
             <AudioPlayer src={question.audioUrl} countdownSeconds={7} showSpeedControl />
           </div>
         )}
@@ -135,7 +135,7 @@ function QuestionBody({ question, attempts, onSubmit }: { question: Question; at
 
   return (
     <div className="p-8 text-center text-gray-400">
-      <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-400">
+      <div className="w-12 h-12 mx-auto mb-3 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
         <Wrench size={24} />
       </div>
       <p className="font-semibold text-gray-600">Dạng bài đang phát triển</p>
@@ -189,7 +189,7 @@ export default function MQuestionPage() {
       <div className="mobile-page-full">
         <div className="practice-mobile-header !bg-white !border-b !border-gray-100 !shadow-none">
           <div className="flex items-center h-[56px] px-4 gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gray-100" />
+            <div className="w-9 h-9 rounded-lg bg-gray-100" />
             <div className="h-4 w-1/3 m-skeleton rounded-lg" />
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function MQuestionPage() {
           <div className="flex items-center h-[56px] px-4 gap-3">
             <button
               onClick={() => navigate(-1)}
-              className="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center"
+              className="w-9 h-9 rounded-lg bg-gray-100 text-gray-700 flex items-center justify-center"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
                 <path d="M15 18l-6-6 6-6" strokeLinecap="round" />
@@ -265,7 +265,7 @@ export default function MQuestionPage() {
             <button
               onClick={toggleBookmark}
               className={clsx(
-                "w-9 h-9 rounded-xl flex items-center justify-center border transition-colors",
+                "w-9 h-9 rounded-lg flex items-center justify-center border transition-colors",
                 bookmarked
                   ? "bg-brand-gold border-brand-gold text-white"
                   : "bg-gray-100 border-gray-200 text-gray-400"
@@ -282,7 +282,7 @@ export default function MQuestionPage() {
       <div className="practice-mobile-body pb-[120px]">
         {/* Body: meta dính trên + nội dung bài */}
         <div className="bg-white rounded-t-3xl min-h-[60vh] shadow-sm border border-gray-100/90 border-b-0 overflow-hidden">
-          <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 py-2.5 flex items-center gap-2 flex-wrap">
+          <div className="sticky top-0 z-10 bg-white/95 border-b border-gray-100 px-4 py-2.5 flex items-center gap-2 flex-wrap">
             <MBadge color="gray">{question.code}</MBadge>
             <MBadge
               color={
@@ -313,7 +313,7 @@ export default function MQuestionPage() {
         {analysisRows.length > 0 && (
           <div className="px-4 mt-4">
             <p className="m-section-label">Lịch sử luyện tập</p>
-            <div className="m-card rounded-2xl overflow-hidden">
+            <div className="m-card rounded-lg overflow-hidden">
               <AnalysisTable rows={analysisRows} />
             </div>
           </div>
@@ -322,8 +322,8 @@ export default function MQuestionPage() {
         {/* Tips */}
         {question.tips && (
           <div className="px-4 mt-4">
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-              <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700 mb-1.5">
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+              <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700 mb-1.5">
                 <Lightbulb size={13} className="text-amber-600" /> Tips & Tricks
               </p>
               <p className="text-sm text-amber-900 leading-relaxed">{question.tips}</p>
@@ -340,7 +340,7 @@ export default function MQuestionPage() {
             disabled={!prevQ}
             onClick={() => prevQ && navigate(`/question/${prevQ.id}`)}
             className={clsx(
-              "flex-1 h-10 rounded-xl flex items-center justify-center gap-1 font-bold text-sm border transition-all",
+              "flex-1 h-10 rounded-lg flex items-center justify-center gap-1 font-bold text-sm border transition-all",
               prevQ
                 ? "border-gray-200 text-gray-700 active:bg-gray-50"
                 : "border-gray-100 text-gray-300 cursor-not-allowed"
@@ -355,7 +355,7 @@ export default function MQuestionPage() {
           {/* Question list — navigate to list of same type */}
           <button
             onClick={() => navigate(`/practice/${skillPath}/${question.type.toLowerCase()}`)}
-            className="h-10 px-3 rounded-xl bg-gray-100 flex items-center justify-center gap-1.5 text-gray-600 text-xs font-bold flex-shrink-0 active:bg-gray-200 transition-all"
+            className="h-10 px-3 rounded-lg bg-gray-100 flex items-center justify-center gap-1.5 text-gray-600 text-xs font-bold flex-shrink-0 active:bg-gray-200 transition-all"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path d="M4 6h16M4 12h16M4 18h10" strokeLinecap="round" />
@@ -368,9 +368,9 @@ export default function MQuestionPage() {
             disabled={!nextQ}
             onClick={() => nextQ && navigate(`/question/${nextQ.id}`)}
             className={clsx(
-              "flex-1 h-10 rounded-xl flex items-center justify-center gap-1 font-bold text-sm transition-all",
+              "flex-1 h-10 rounded-lg flex items-center justify-center gap-1 font-bold text-sm transition-all",
               nextQ
-                ? "bg-brand-gold text-white shadow-gold-sm motion-safe:active:scale-[0.97]"
+                ? "bg-brand-gold text-white motion-safe:active:scale-[0.97]"
                 : "bg-gray-100 text-gray-300 cursor-not-allowed"
             )}
           >

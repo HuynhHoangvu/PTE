@@ -1,44 +1,19 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { clsx } from 'clsx';
 import { Mic, PenTool, BookOpen, Headphones, RotateCcw, List, Home, AlertCircle, Clock } from 'lucide-react';
 import { mockTestApi } from '../api';
 import { Button } from '../components/ui';
 import { BrandLogo } from '../components/common/BrandLogo';
 
 const SECTION_CONFIG = [
-  { key: 'speaking', label: 'Speaking', icon: Mic, iconColor: 'text-amber-600', bg: 'bg-amber-50', color: 'yellow' },
-  { key: 'writing',  label: 'Writing',  icon: PenTool, iconColor: 'text-blue-600', bg: 'bg-blue-50', color: 'orange' },
-  { key: 'reading',  label: 'Reading',  icon: BookOpen, iconColor: 'text-emerald-600', bg: 'bg-emerald-50', color: 'black' },
-  { key: 'listening',label: 'Listening',icon: Headphones, iconColor: 'text-purple-600', bg: 'bg-purple-50', color: 'gradient' },
+  { key: 'speaking', label: 'Speaking', icon: Mic },
+  { key: 'writing',  label: 'Writing',  icon: PenTool },
+  { key: 'reading',  label: 'Reading',  icon: BookOpen },
+  { key: 'listening',label: 'Listening',icon: Headphones },
 ];
 
 // PTE pass mark by component
 const PASS_MARK = 65;
-
-function ScoreGauge({ score, max = 90 }: { score: number; max?: number }) {
-  const pct = Math.min(100, Math.round((score / max) * 100));
-  const isPassing = score >= PASS_MARK;
-  return (
-    <div className="relative w-28 h-28">
-      <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-        <circle cx="50" cy="50" r="42" fill="none" stroke="#f3f4f6" strokeWidth="10" />
-        <circle
-          cx="50" cy="50" r="42" fill="none"
-          stroke={isPassing ? '#F5C518' : '#f97316'}
-          strokeWidth="10"
-          strokeDasharray={`${2 * Math.PI * 42}`}
-          strokeDashoffset={`${2 * Math.PI * 42 * (1 - pct / 100)}`}
-          strokeLinecap="round"
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display font-black text-2xl text-gray-900">{Math.round(score)}</span>
-        <span className="text-[10px] text-gray-400 font-bold">/ {max}</span>
-      </div>
-    </div>
-  );
-}
 
 export default function MockTestResultPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -88,109 +63,42 @@ export default function MockTestResultPage() {
   return (
     <div className="min-h-screen bg-brand-cream">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100 px-8 h-14 flex items-center justify-between sticky top-0 z-30">
+      <header className="bg-white border-b border-gray-100 px-4 sm:px-8 h-14 flex items-center justify-between sticky top-0 z-30">
         <BrandLogo theme="light" size="sm" />
-        <h1 className="font-display font-black text-base">Kết quả thi</h1>
+        <h1 className="font-display font-semibold text-base">Kết quả thi</h1>
         <Button variant="ghost" size="sm" onClick={() => navigate('/mock-test')}>← Về danh sách</Button>
       </header>
 
-      <div className="max-w-4xl mx-auto px-6 sm:px-8 py-8 space-y-6">
-        {/* Pass/Fail Banner */}
-        <div className={clsx(
-          'rounded-2xl px-7 py-6 flex items-center justify-between',
-          isPassing ? 'bg-brand-black' : 'bg-gray-800'
-        )}>
+      <div className="notebook-page space-y-6">
+        <section className="study-hero flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
           <div>
-            <div className={clsx(
-              'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black mb-3',
-              isPassing ? 'bg-green-400 text-green-900' : 'bg-red-400 text-red-900'
-            )}>
-              {isPassing ? 'ĐẠT YÊU CẦU' : 'CHƯA ĐẠT'}
-            </div>
-            <h2 className="font-display font-black text-2xl text-white mb-1">{mockTestTitle}</h2>
-            <p className="text-sm text-gray-400">
-              {isPassing
-                ? 'Chúc mừng! Bạn đã đạt điểm chuẩn PTE Academic.'
-                : `Cần ${PASS_MARK} điểm để đạt. Hãy luyện thêm và thử lại!`}
-            </p>
-            {timeTaken && (
-              <p className="text-xs text-gray-400 mt-2 flex items-center gap-1.5">
-                <Clock size={12} className="text-brand-gold" /> Thời gian làm bài: {timeTaken}
-              </p>
-            )}
+            <p className="text-sm text-gray-600">{isPassing ? 'Đạt mục tiêu' : 'Chưa đạt mục tiêu'} · Mốc {PASS_MARK}/90</p>
+            <h2 className="notebook-title mt-1 break-words">{mockTestTitle}</h2>
+            {timeTaken && <p className="mt-3 flex items-center gap-2 text-xs text-gray-600"><Clock size={14} />{timeTaken}</p>}
           </div>
-          <ScoreGauge score={total} />
-        </div>
+          <div className="flex items-center gap-3 sm:gap-6">
+            <p className="font-display text-4xl font-extrabold tabular-nums text-brand-primary">{total}<span className="ml-1 text-sm font-normal text-brand-ink">/90</span></p>
+            {isPassing && <img src="/kangaroo/celebrate.webp" width="480" height="480" alt="" className="study-mascot kangaroo-celebrate w-20 sm:w-28" />}
+          </div>
+        </section>
 
-        {/* Section Scores */}
-        <div className="card p-6">
-          <h3 className="font-display font-black text-base mb-5">Điểm theo kỹ năng</h3>
-          <div className="space-y-5">
-            {SECTION_CONFIG.map(({ key, label, icon: Icon, iconColor, bg, color }) => {
+        <section aria-labelledby="skill-scores">
+          <h3 id="skill-scores" className="notebook-heading mb-3">Điểm theo kỹ năng</h3>
+          <dl className="notebook-list">
+            {SECTION_CONFIG.map(({ key, label, icon: Icon }) => {
               const score = Math.round(sections[key as keyof typeof sections] || 0);
-              const pct = Math.round((score / 90) * 100);
-              const pass = score >= PASS_MARK;
               return (
-                <div key={key}>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <div className={clsx("w-7 h-7 rounded-lg flex items-center justify-center", bg)}>
-                        <Icon size={14} className={iconColor} />
-                      </div>
-                      <span className="text-sm font-bold text-gray-800">{label}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={clsx(
-                        'text-[10px] font-black px-2 py-0.5 rounded',
-                        pass ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
-                      )}>
-                        {pass ? 'Đạt' : 'Chưa đạt'}
-                      </span>
-                      <span className="font-display font-black text-lg text-gray-900">{score}<span className="text-xs text-gray-400 font-normal">/90</span></span>
-                    </div>
-                  </div>
-                  <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
-                    <div
-                      className={clsx(
-                        'h-full rounded-full transition-all duration-700',
-                        color === 'yellow' ? 'bg-brand-gold' :
-                        color === 'orange' ? 'bg-amber-600' :
-                        color === 'black' ? 'bg-brand-charcoal' :
-                        'bg-gradient-to-r from-brand-gold to-brand-gold-bright'
-                      )}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between mt-1">
-                    <span className="text-[10px] text-gray-400">{pct}%</span>
-                    <span className="text-[10px] text-gray-400">Mục tiêu: {PASS_MARK}/90</span>
-                  </div>
+                <div key={key} className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <dt className="flex items-center gap-3 text-sm font-semibold"><Icon size={17} className="text-brand-gold" />{label}</dt>
+                  <dd className="tabular-nums font-semibold">{score}<span className="text-xs font-normal text-gray-600">/90</span></dd>
                 </div>
               );
             })}
-          </div>
-        </div>
-
-        {/* Score breakdown summary */}
-        <div className="grid grid-cols-2 gap-4">
-          {SECTION_CONFIG.map(({ key, label, icon: Icon, iconColor, bg }) => {
-            const score = Math.round(sections[key as keyof typeof sections] || 0);
-            return (
-              <div key={key} className="card p-4 flex items-center gap-3">
-                <div className={clsx("w-10 h-10 rounded-xl flex items-center justify-center", bg)}>
-                  <Icon size={18} className={iconColor} />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-400 font-semibold">{label}</p>
-                  <p className="font-display font-black text-xl text-gray-900">{score}<span className="text-xs text-gray-400 font-normal">/90</span></p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+          </dl>
+        </section>
 
         {/* Actions */}
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button
             variant="yellow"
             className="flex-1 py-3"
@@ -199,7 +107,7 @@ export default function MockTestResultPage() {
             <RotateCcw size={15} className="mr-1.5 inline" /> Thi lại
           </Button>
           <Button
-            variant="dark"
+            variant="ghost"
             className="flex-1 py-3"
             onClick={() => navigate('/mock-test')}
           >

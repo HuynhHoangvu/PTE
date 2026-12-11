@@ -92,11 +92,11 @@ export function WordComparison({
 
   return (
     <div
-      className="bg-white border border-gray-200 rounded-xl px-4 py-3"
+      className="bg-white border border-gray-200 rounded-lg px-4 py-3"
       role="region"
       aria-label="So sánh từng từ bạn nói với bài gốc"
     >
-      <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-3">
         So sánh với bài gốc
       </p>
 

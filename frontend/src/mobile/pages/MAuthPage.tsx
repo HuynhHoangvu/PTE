@@ -1,5 +1,7 @@
+import { Capacitor } from "@capacitor/core";
+import { GoogleSignIn } from "../../components/auth/GoogleSignIn";
 import React from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuthStore } from "../../stores/authStore";
 import { useTranslation } from "../../stores/languageStore";
 import { LanguageSwitcher } from "../../components/common/LanguageSwitcher";
@@ -12,21 +14,14 @@ export function MLoginPage() {
   const navigate = useNavigate();
   const { login, isLoading } = useAuthStore();
   const { t, language } = useTranslation();
-  const [email, setEmail] = React.useState("");
+  const registeredEmail = (useLocation().state as { registeredEmail?: string } | null)?.registeredEmail;
+  const [email, setEmail] = React.useState(() => registeredEmail ?? localStorage.getItem("fly_remember_email") ?? "");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState("");
   const [showPwd, setShowPwd] = React.useState(false);
-  const [rememberMe, setRememberMe] = React.useState(false);
+  const [rememberMe, setRememberMe] = React.useState(() => Boolean(localStorage.getItem("fly_remember_email")));
   const [isScanning, setIsScanning] = React.useState(false);
   const [scanSuccess, setScanSuccess] = React.useState(false);
-
-  React.useEffect(() => {
-    const savedEmail = localStorage.getItem("fly_remember_email");
-    if (savedEmail) {
-      setEmail(savedEmail);
-      setRememberMe(true);
-    }
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +35,7 @@ export function MLoginPage() {
       }
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(formatAuthError(err));
+      setError(formatAuthError(err, language));
     }
   };
 
@@ -51,7 +46,9 @@ export function MLoginPage() {
     const userStr = localStorage.getItem("fly_biometric_user");
 
     if (!token || !userStr) {
-      alert("Không tìm thấy thông tin sinh trắc học đã lưu. Vui lòng đăng nhập bằng mật khẩu trước và kích hoạt Face ID trong Cài đặt.");
+      alert(language === 'vi'
+        ? 'Chưa có thông tin sinh trắc học. Hãy đăng nhập bằng mật khẩu và bật Face ID trong Cài đặt.'
+        : 'No saved biometric sign-in. Sign in with your password and enable Face ID in Settings.');
       return;
     }
 
@@ -74,12 +71,12 @@ export function MLoginPage() {
   return (
     <div
       className="mobile-page-full flex flex-col relative"
-      style={{ background: "linear-gradient(175deg, #fffdf8 0%, #fef9e7 60%, #fdf6d9 100%)" }}
+
     >
       {/* Biometric Scanning Overlay */}
       {isScanning && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-6">
-          <div className="bg-white rounded-3xl p-6 w-full max-w-xs text-center space-y-4 shadow-2xl motion-safe:animate-fade-in-up">
+        <div className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-6">
+          <div className="bg-white rounded-lg p-6 w-full max-w-xs text-center space-y-4 ">
             <div className="flex justify-center py-1">
               {scanSuccess ? (
                 <CheckCircle2 className="w-12 h-12 text-emerald-500 animate-bounce" />
@@ -88,12 +85,12 @@ export function MLoginPage() {
               )}
             </div>
             <h3 className="font-display font-bold text-lg text-gray-900">
-              {scanSuccess ? "Xác thực thành công" : "Xác thực Face ID / Touch ID"}
+              {scanSuccess ? (language === "vi" ? "Xác thực thành công" : "Verified") : "Face ID / Touch ID"}
             </h3>
             <p className="text-xs text-gray-500 leading-relaxed">
               {scanSuccess
-                ? "Đang đăng nhập vào hệ thống..."
-                : "Vui lòng nhìn vào camera hoặc đặt ngón tay lên cảm biến để tiếp tục."}
+                ? (language === 'vi' ? 'Đang đăng nhập…' : 'Signing in…')
+                : (language === 'vi' ? 'Nhìn vào camera hoặc đặt ngón tay lên cảm biến.' : 'Look at the camera or touch the sensor to continue.')}
             </p>
             {!scanSuccess && (
               <button
@@ -101,7 +98,7 @@ export function MLoginPage() {
                 onClick={() => setIsScanning(false)}
                 className="text-xs text-gray-400 font-bold hover:text-gray-600 underline pt-2"
               >
-                Huỷ bỏ
+                {language === "vi" ? "Huỷ bỏ" : "Cancel"}
               </button>
             )}
           </div>
@@ -114,17 +111,23 @@ export function MLoginPage() {
       </div>
 
       {/* Logo area */}
-      <div className="flex-1 flex flex-col items-center justify-center px-6 pt-10 pb-6">
+      <div className="mx-auto flex w-full max-w-md items-center px-6 pb-5 pt-7">
         <BrandLogo theme="light" size="lg" showSubtitle />
+        <img src="/kangaroo/welcome.webp" width="700" height="700" alt="" className="study-mascot kangaroo-wave ml-auto w-20" />
       </div>
 
       {/* Form */}
-      <div className="px-6 pb-8">
-        <div className="m-card-elevated rounded-3xl p-6 space-y-4">
-          <h2 className="font-display font-bold text-lg text-gray-900">{t('auth.login')}</h2>
+      <div className="mx-auto w-full max-w-md px-4 pb-8">
+        <div className="card space-y-4 p-5">
+          <h2 className="font-display font-bold text-lg text-brand-ink">{t('auth.login')}</h2>
 
+          {registeredEmail && (
+            <p role="status" className="rounded-xl bg-brand-mint px-3 py-2 text-sm text-brand-ink">
+              {language === 'vi' ? 'Đăng ký thành công. Hãy nhập mật khẩu để đăng nhập.' : 'Account created. Enter your password to sign in.'}
+            </p>
+          )}
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+            <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3">
               <p className="text-sm text-red-600 font-medium">{error}</p>
             </div>
           )}
@@ -165,7 +168,7 @@ export function MLoginPage() {
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 rounded border-gray-300 text-brand-gold focus:ring-brand-gold"
-                  style={{ accentColor: '#eab308' }}
+                  style={{ accentColor: '#1F7F4D' }}
                 />
                 {t('auth.rememberMe')}
               </label>
@@ -185,14 +188,20 @@ export function MLoginPage() {
                 <button
                   type="button"
                   onClick={handleBiometricLogin}
-                  className="w-12 h-12 rounded-2xl border border-brand-gold/20 flex items-center justify-center bg-amber-50 hover:bg-amber-100 active:scale-95 transition-all shadow-sm"
-                  title="Đăng nhập sinh trắc học"
+                  className="w-12 h-12 rounded-lg border border-brand-gold/20 flex items-center justify-center bg-amber-50 hover:bg-amber-100 active:scale-95 transition-all shadow-sm"
+                  title={language === "vi" ? "Đăng nhập sinh trắc học" : "Biometric sign-in"}
                 >
                   <Fingerprint className="w-6 h-6 text-amber-700" />
                 </button>
               )}
             </div>
           </form>
+
+          {!Capacitor.isNativePlatform() && (
+            <div className="mt-4 border-t border-green-100 pt-4">
+              <GoogleSignIn variant="login" onError={setError} />
+            </div>
+          )}
 
           <p className="text-center text-sm text-gray-500">
             {t('auth.dontHaveAccount')}{" "}
@@ -201,7 +210,7 @@ export function MLoginPage() {
             </Link>
           </p>
 
-          <div className="rounded-2xl bg-gray-50/80 px-4 py-3 text-center text-[11px] leading-relaxed text-gray-500">
+          <div className="rounded-lg bg-gray-50/80 px-4 py-3 text-center text-[11px] leading-relaxed text-gray-500">
             <p>
               {language === 'vi' ? 'Đọc ' : 'Read our '}
               <Link to="/privacy" className="font-semibold text-brand-gold">
@@ -242,17 +251,18 @@ export function MRegisterPage() {
       return;
     }
     try {
-      await register(email, fullName, password);
-      navigate("/dashboard", { replace: true });
+      const registeredEmail = email.trim();
+      await register(registeredEmail, fullName.trim(), password);
+      navigate("/login", { replace: true, state: { registeredEmail } });
     } catch (err: any) {
-      setError(formatAuthError(err));
+      setError(formatAuthError(err, language));
     }
   };
 
   return (
     <div
       className="mobile-page-full flex flex-col"
-      style={{ background: "linear-gradient(175deg, #fffdf8 0%, #fef9e7 60%, #fdf6d9 100%)" }}
+
     >
       {/* Language Switcher top bar */}
       <div className="flex justify-end px-6 pt-4">
@@ -261,14 +271,14 @@ export function MRegisterPage() {
 
       <div className="flex flex-col items-center px-6 pt-10 pb-6">
         <BrandLogo theme="light" size="lg" showSubtitle className="mb-3" />
-        <h1 className="font-display font-black text-2xl text-gray-900 mb-1">{t('auth.register')}</h1>
+        <h1 className="font-display font-semibold text-2xl text-gray-900 mb-1">{t('auth.register')}</h1>
         <p className="text-sm text-gray-500">{t('auth.registerSubtitle')}</p>
       </div>
 
-      <div className="px-6 pb-8">
-        <div className="m-card-elevated rounded-3xl p-6 space-y-4">
+      <div className="mx-auto w-full max-w-md px-4 pb-8">
+        <div className="card space-y-4 p-5">
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+            <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3">
               <p className="text-sm text-red-600 font-medium">{error}</p>
             </div>
           )}
@@ -308,7 +318,7 @@ export function MRegisterPage() {
                 checked={agree}
                 onChange={(e) => setAgree(e.target.checked)}
                 className="w-4 h-4 rounded border-gray-300 text-brand-gold focus:ring-brand-gold mt-0.5"
-                style={{ accentColor: '#eab308' }}
+                style={{ accentColor: '#1F7F4D' }}
                 required
               />
               <label htmlFor="agree-checkbox" className="text-xs text-gray-500 leading-normal select-none">
@@ -328,6 +338,12 @@ export function MRegisterPage() {
               {t('auth.register')}
             </MButton>
           </form>
+
+          {!Capacitor.isNativePlatform() && (
+            <div className="mt-4 border-t border-green-100 pt-4">
+              <GoogleSignIn variant="register" onError={setError} />
+            </div>
+          )}
 
           <p className="text-center text-sm text-gray-500">
             {t('auth.alreadyHaveAccount')}{" "}

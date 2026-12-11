@@ -81,7 +81,7 @@ export function FillInBlanksRW({ question }: { question: Question }) {
 
   return (
     <PracticeContentFrame stepHint="Chọn từ phù hợp cho từng chỗ trống">
-      <div className="text-[15px] sm:text-base leading-[2.4] sm:leading-[2.8] text-gray-800 bg-gray-50 border border-gray-200 rounded-xl p-3 sm:p-5 shadow-inner max-h-[55vh] sm:max-h-none overflow-y-auto">
+      <div className="text-[15px] sm:text-base leading-[2.4] sm:leading-[2.8] text-gray-800 bg-gray-50 border border-gray-200 rounded-lg p-3 sm:p-5 shadow-inner max-h-[55vh] sm:max-h-none overflow-y-auto">
         {segments.map((seg, i) => {
           if (!seg.isBlank) return <span key={i}>{seg.text}</span>;
 
@@ -139,8 +139,8 @@ export function FillInBlanksRW({ question }: { question: Question }) {
       </div>
 
       {submitted && correctAnswers.length > 0 && (
-        <div className="mt-4 bg-green-50 border border-green-100 rounded-xl px-4 py-3">
-          <p className="text-[10px] font-black uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
+        <div className="mt-4 bg-green-50 border border-green-100 rounded-lg px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Đáp án đúng (Correct Answers)</span>
           </p>

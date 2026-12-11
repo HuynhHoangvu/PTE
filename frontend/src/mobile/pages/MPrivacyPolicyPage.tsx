@@ -21,8 +21,8 @@ export function MPrivacyPolicyPage() {
           <BrandLogo theme="light" size="sm" />
         </div>
 
-        <div className="m-card-elevated rounded-3xl p-6 bg-white space-y-4 text-gray-800 text-sm leading-relaxed shadow-sm">
-          <h1 className="font-display font-black text-2xl text-gray-900 mb-4 border-b pb-2">
+        <div className="card p-6 bg-white space-y-4 text-gray-800 text-sm leading-relaxed">
+          <h1 className="font-display font-semibold text-2xl text-gray-900 mb-4 border-b pb-2">
             Chính Sách Quyền Riêng Tư
           </h1>
           

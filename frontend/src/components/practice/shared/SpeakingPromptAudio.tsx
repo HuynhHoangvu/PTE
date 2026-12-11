@@ -112,7 +112,7 @@ export function SpeakingPromptAudio({
         <p className="mb-2 text-[11px] text-red-600">Thiết bị không hỗ trợ đọc đề.</p>
       )}
 
-      <div ref={zoneRef} data-speak-block className="speaking-speak-zone rounded-xl min-w-0">
+      <div ref={zoneRef} data-speak-block className="speaking-speak-zone rounded-lg min-w-0">
         {children}
       </div>
     </div>

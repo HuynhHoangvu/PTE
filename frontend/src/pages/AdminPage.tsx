@@ -8,17 +8,15 @@ import {
   Shield, UserCheck, XCircle, X,
   BarChart3, TrendingUp, Activity, ChevronDown, ChevronUp,
   Play, Trash2, Edit3, Save, FileText, Check, UploadCloud,
-  Download, BookOpen, Sparkles
+  Download, BookOpen, Bot
 } from "lucide-react";
 import { questionsApi, adminApi } from "../api";
 import { useAuthStore } from "../stores/authStore";
 import { MainLayout } from "../components/layout/Sidebar";
 import { Button, ConfirmModal } from "../components/ui";
 import { QUESTION_TYPE_LABELS, QuestionType, SKILL_TYPES } from "../types";
-import { LUX } from "../theme/luxuryPalette";
 
-const GOLD = LUX.gold;
-const GOLD_B = LUX.goldBright;
+const GOLD = "#1F7F4D";
 
 const SKILLS = ["SPEAKING", "WRITING", "READING", "LISTENING"];
 const LEVELS = ["Easy", "Medium", "Hard"];
@@ -116,9 +114,9 @@ function QuestionModal({ initial, onClose, onSave, saving }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col my-8">
+      <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] flex flex-col my-8">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="font-display font-black text-lg">{form.id ? "Sửa câu hỏi" : "Thêm câu hỏi"}</h2>
+          <h2 className="font-display font-semibold text-lg">{form.id ? "Sửa câu hỏi" : "Thêm câu hỏi"}</h2>
           <button onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
             <X size={16} />
           </button>
@@ -260,15 +258,15 @@ function DashboardTab() {
           { title: "Tổng học viên", val: stats?.totalUsers ?? 0, change: "Tài khoản đăng ký", icon: Users, iconColor: "text-blue-600", bg: "bg-blue-50" },
           { title: "Gói Premium", val: stats?.premiumUsers ?? 0, change: "Đang hoạt động", icon: Crown, iconColor: "text-amber-600", bg: "bg-amber-50" },
           { title: "Lượt luyện tập", val: stats?.totalAttempts ?? 0, change: "Tổng câu đã làm (mọi kỹ năng)", icon: Activity, iconColor: "text-emerald-600", bg: "bg-emerald-50" },
-          { title: "Lượt làm Mock Test", val: stats?.completedTests ?? 0, change: "Bài thi đã hoàn thành", icon: FileText, iconColor: "text-purple-600", bg: "bg-purple-50" },
+          { title: "Lượt làm Mock Test", val: stats?.completedTests ?? 0, change: "Bài thi đã hoàn thành", icon: FileText, iconColor: "text-brand-orange-deep", bg: "bg-brand-gold-soft" },
         ].map((c) => (
-          <div key={c.title} className="card p-5 flex items-center justify-between border border-gray-100 hover:shadow-md transition-all duration-300">
+          <div key={c.title} className="card p-5 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">{c.title}</p>
-              <h3 className="font-display font-black text-2xl mt-1 text-gray-900">{c.val}</h3>
+              <h3 className="font-display font-semibold text-2xl mt-1 text-gray-900">{c.val}</h3>
               <p className="text-[11px] text-gray-400 mt-0.5">{c.change}</p>
             </div>
-            <div className={clsx("w-12 h-12 rounded-xl flex items-center justify-center font-bold", c.bg)}>
+            <div className={clsx("w-12 h-12 rounded-lg flex items-center justify-center font-bold", c.bg)}>
               <c.icon size={22} className={c.iconColor} />
             </div>
           </div>
@@ -279,20 +277,20 @@ function DashboardTab() {
         {/* Weekly active students indicator */}
         <div className="card p-5 lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-            <h3 className="font-display font-black text-sm text-gray-900 flex items-center gap-1.5">
+            <h3 className="font-display font-semibold text-sm text-gray-900 flex items-center gap-1.5">
               <Activity size={14} className="text-brand-gold" />
               Biểu đồ tăng trưởng học viên active
             </h3>
-            <span className="text-[11px] font-black text-white bg-green-500 px-2 py-0.5 rounded-full">LIVE</span>
+            <span className="text-[11px] font-semibold text-white bg-green-500 px-2 py-0.5 rounded-full">LIVE</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-gray-50 rounded-xl p-4 text-center">
-              <p className="text-2xl font-black text-gray-900">{activeToday}</p>
+            <div className="bg-gray-50 rounded-lg p-4 text-center">
+              <p className="text-2xl font-semibold text-gray-900">{activeToday}</p>
               <p className="text-xs text-gray-500 mt-1">Đang hoạt động hôm nay</p>
             </div>
-            <div className="bg-gray-50 rounded-xl p-4 text-center">
-              <p className="text-2xl font-black text-gray-900">{activeThisWeek}</p>
+            <div className="bg-gray-50 rounded-lg p-4 text-center">
+              <p className="text-2xl font-semibold text-gray-900">{activeThisWeek}</p>
               <p className="text-xs text-gray-500 mt-1">Hoạt động trong tuần</p>
             </div>
           </div>
@@ -302,7 +300,7 @@ function DashboardTab() {
 
         {/* Recent user activity — who is doing what */}
         <div className="card p-5 space-y-3">
-          <h3 className="font-display font-black text-sm text-gray-900 flex items-center gap-1.5">
+          <h3 className="font-display font-semibold text-sm text-gray-900 flex items-center gap-1.5">
             <Activity size={14} className="text-brand-gold" />
             Học viên hoạt động gần đây
           </h3>
@@ -320,7 +318,7 @@ function DashboardTab() {
                       {u.totalAttempts} câu · TB {u.avgScore ?? 0}/90 · {fmtWhen(u.lastActiveAt)}
                     </p>
                   </div>
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded bg-brand-gold/10 text-brand-gold shrink-0 ml-2">
+                  <span className="text-[9px] font-semibold px-2 py-0.5 rounded bg-brand-gold/10 text-brand-gold shrink-0 ml-2">
                     {u.mockCount > 0 ? `${u.mockCount} mock test` : "luyện tập"}
                   </span>
                 </div>
@@ -462,14 +460,14 @@ function QuestionsTab() {
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
                 {["Code", "Skill / Type", "Title / Content", "Level", "Flags", ""].map((h) => (
-                  <th key={h} className="text-left px-5 py-3 text-xs font-black text-gray-400 uppercase tracking-wider">{h}</th>
+                  <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {questions.map((q: any) => (
                 <tr key={q.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-5 py-3"><span className="text-[11px] font-black text-gray-400 bg-gray-100 px-2 py-0.5 rounded font-mono">{q.code}</span></td>
+                  <td className="px-5 py-3"><span className="text-[11px] font-semibold text-gray-400 bg-gray-100 px-2 py-0.5 rounded font-mono">{q.code}</span></td>
                   <td className="px-5 py-3">
                     <div className="text-xs font-bold text-gray-800">{q.skill}</div>
                     <div className="text-[10px] text-gray-400">{QUESTION_TYPE_LABELS[q.type as QuestionType] || q.type}</div>
@@ -486,8 +484,8 @@ function QuestionsTab() {
                   </td>
                   <td className="px-5 py-3">
                     <div className="flex gap-1">
-                      {q.isRepeated && <span className="text-[10px] font-black px-1.5 py-0.5 bg-pink-500 text-white rounded">RPT</span>}
-                      {q.isTrending && <span className="text-[10px] font-black px-1.5 py-0.5 bg-brand-gold text-white rounded">HOT</span>}
+                      {q.isRepeated && <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-pink-500 text-white rounded">RPT</span>}
+                      {q.isTrending && <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-brand-gold text-white rounded">HOT</span>}
                     </div>
                   </td>
                   <td className="px-5 py-3">
@@ -515,9 +513,9 @@ function QuestionsTab() {
 
       {deleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm text-center">
+          <div className="bg-white rounded-lg p-6 w-full max-w-sm text-center">
             <AlertCircle size={32} className="mx-auto mb-3 text-red-400" />
-            <h3 className="font-display font-black text-lg mb-2">Xóa câu hỏi?</h3>
+            <h3 className="font-display font-semibold text-lg mb-2">Xóa câu hỏi?</h3>
             <p className="text-sm text-gray-500 mb-5">Hành động này không thể hoàn tác.</p>
             <div className="flex gap-3">
               <Button variant="ghost" className="flex-1" onClick={() => setDeleteId(null)}>Hủy</Button>
@@ -530,8 +528,8 @@ function QuestionsTab() {
       {/* JSON Import Modal */}
       {showImportModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg flex flex-col">
-            <h3 className="font-display font-black text-lg mb-3">Nhập câu hỏi hàng loạt (Import JSON)</h3>
+          <div className="bg-white rounded-lg p-6 w-full max-w-lg flex flex-col">
+            <h3 className="font-display font-semibold text-lg mb-3">Nhập câu hỏi hàng loạt (Import JSON)</h3>
             <p className="text-xs text-gray-400 mb-3">Dán mảng các câu hỏi định dạng JSON vào đây. Hệ thống sẽ tự động tạo hàng loạt.</p>
             <textarea rows={10} value={importText} onChange={(e) => setImportText(e.target.value)}
               className="w-full text-xs font-mono border border-gray-200 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 mb-4"
@@ -596,7 +594,7 @@ function MockTestsTab() {
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
                 {["Mã đề", "Tên đề thi", "Speaking", "Writing", "Reading", "Listening", "Thời gian", "Trạng thái", ""].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-black text-gray-400 uppercase tracking-wider">{h}</th>
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -611,7 +609,7 @@ function MockTestsTab() {
                   <td className="px-4 py-3 text-xs text-gray-500">{(mt.sections?.listening || []).length} câu</td>
                   <td className="px-4 py-3 text-xs font-semibold text-gray-600">{mt.durationMinutes} phút</td>
                   <td className="px-4 py-3">
-                    <span className={clsx("text-[9px] font-black px-2 py-0.5 rounded",
+                    <span className={clsx("text-[9px] font-semibold px-2 py-0.5 rounded",
                       mt.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500")}>
                       {mt.isActive ? "Active" : "Bị khóa"}
                     </span>
@@ -635,9 +633,9 @@ function MockTestsTab() {
 
       {deleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm text-center">
+          <div className="bg-white rounded-lg p-6 w-full max-w-sm text-center">
             <AlertCircle size={32} className="mx-auto mb-3 text-red-400" />
-            <h3 className="font-display font-black text-lg mb-2">Xóa đề thi này?</h3>
+            <h3 className="font-display font-semibold text-lg mb-2">Xóa đề thi này?</h3>
             <p className="text-sm text-gray-500 mb-5">Học viên sẽ không thể làm đề thi này nữa.</p>
             <div className="flex gap-3">
               <Button variant="ghost" className="flex-1" onClick={() => setDeleteId(null)}>Hủy</Button>
@@ -670,9 +668,9 @@ function MockTestModal({ mock, allQuestions, onClose, onSave, saving }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col my-8">
+      <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col my-8">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="font-display font-black text-lg">{mock.id ? "Cập nhật Mock Test" : "Tạo Mock Test mới"}</h2>
+          <h2 className="font-display font-semibold text-lg">{mock.id ? "Cập nhật Mock Test" : "Tạo Mock Test mới"}</h2>
           <button onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
             <X size={16} />
           </button>
@@ -706,13 +704,13 @@ function MockTestModal({ mock, allQuestions, onClose, onSave, saving }: {
           </div>
 
           <div className="lg:col-span-2 space-y-4">
-            <h4 className="text-xs font-black uppercase tracking-wider text-gray-400">Chọn câu hỏi cho từng kỹ năng</h4>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-400">Chọn câu hỏi cho từng kỹ năng</h4>
             {SKILLS.map((sk) => {
               const skillKey = sk.toLowerCase() as "speaking" | "writing" | "reading" | "listening";
               const skQuestions = allQuestions.filter((q) => q.skill === sk);
               const selectedIds = sections[skillKey] || [];
               return (
-                <div key={sk} className="border border-gray-100 rounded-xl p-3 bg-gray-50">
+                <div key={sk} className="border border-gray-100 rounded-lg p-3 bg-gray-50">
                   <h5 className="text-xs font-bold text-brand-gold mb-2">{sk} ({selectedIds.length} đã chọn)</h5>
                   <div className="max-h-36 overflow-y-auto space-y-1 bg-white border border-gray-100 rounded-lg p-2">
                     {skQuestions.map((q) => (
@@ -884,7 +882,7 @@ function AiScoringTab() {
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
                   {["Học viên", "Mã đề", "Ngày làm", "Điểm AI", "Kỹ năng", ""].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-black text-gray-400 uppercase tracking-wider">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -926,10 +924,10 @@ function AiScoringTab() {
       {/* Review & Manual Override Modal */}
       {reviewAttempt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col my-8">
+          <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] flex flex-col my-8">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <div>
-                <h3 className="font-display font-black text-base">{reviewAttempt.userFullName}</h3>
+                <h3 className="font-display font-semibold text-base">{reviewAttempt.userFullName}</h3>
                 <p className="text-xs text-gray-400">{reviewAttempt.testCode} - {reviewAttempt.testTitle}</p>
               </div>
               <button onClick={() => setReviewAttempt(null)} className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
@@ -937,8 +935,8 @@ function AiScoringTab() {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-              <h4 className="text-xs font-black uppercase text-gray-400 tracking-wider">Thay đổi điểm thủ công</h4>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-100">
+              <h4 className="text-xs font-semibold uppercase text-gray-400 tracking-wider">Thay đổi điểm thủ công</h4>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-gray-50 p-4 rounded-lg border border-gray-100">
                 {[
                   { label: "Tổng hợp", val: overrideScore, set: setOverrideScore },
                   { label: "Speaking", val: overrideSpeaking, set: setOverrideSpeaking },
@@ -1045,7 +1043,7 @@ function UsersTab() {
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
                   {["Người dùng", "Plan", "Role", "Trạng thái", "Thống kê", "Action"].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-black text-gray-400 uppercase tracking-wider">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -1056,8 +1054,8 @@ function UsersTab() {
                     onClick={() => setSelectedUser(u)}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-black text-white flex-shrink-0"
-                          style={{ background: `linear-gradient(135deg, ${GOLD}, ${GOLD_B})` }}>
+                        <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold text-white flex-shrink-0"
+                          style={{ background: GOLD }}>
                           {u.fullName?.split(" ").map((n: string) => n[0]).slice(0, 2).join("").toUpperCase() || "?"}
                         </div>
                         <div>
@@ -1067,19 +1065,19 @@ function UsersTab() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={clsx("text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1 w-fit",
+                      <span className={clsx("text-[10px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1 w-fit",
                         u.plan === "premium" ? "bg-brand-gold/15 text-brand-gold" : "bg-gray-100 text-gray-500")}>
                         <Crown size={9} /> {u.plan === "premium" ? "Premium" : "Free"}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={clsx("text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1 w-fit",
+                      <span className={clsx("text-[10px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1 w-fit",
                         u.role === "admin" ? "bg-red-100 text-red-700" : u.role === "teacher" ? "bg-purple-100 text-purple-700" : "bg-gray-100 text-gray-500")}>
                         {u.role === "admin" ? "Admin" : u.role === "teacher" ? "Teacher" : "Student"}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={clsx("text-[10px] font-black px-2 py-0.5 rounded-md w-fit block",
+                      <span className={clsx("text-[10px] font-semibold px-2 py-0.5 rounded-md w-fit block",
                         u.isActive !== false ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")}>
                         {u.isActive !== false ? "Kích hoạt" : "Bị khóa"}
                       </span>
@@ -1151,14 +1149,14 @@ function UserActivityPanel({ user, onClose }: { user: any; onClose: () => void }
     <div className="w-full lg:w-96 flex-shrink-0 space-y-4">
       <div className="card p-5 bg-white">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-display font-black text-sm">Hoạt động của học viên</h3>
+          <h3 className="font-display font-semibold text-sm">Hoạt động của học viên</h3>
           <button onClick={onClose} className="w-7 h-7 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
             <X size={14} />
           </button>
         </div>
         <div className="flex items-center gap-2.5 mb-4 pb-4 border-b border-gray-100">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-black text-white"
-            style={{ background: `linear-gradient(135deg, ${GOLD}, ${GOLD_B})` }}>
+          <div className="w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-semibold text-white"
+            style={{ background: GOLD }}>
             {user.fullName?.split(" ").map((n: string) => n[0]).slice(0, 2).join("").toUpperCase() || "?"}
           </div>
           <div>
@@ -1174,7 +1172,7 @@ function UserActivityPanel({ user, onClose }: { user: any; onClose: () => void }
             {/* Skill breakdown */}
             {data?.byType?.length > 0 && (
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">Theo kỹ năng</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Theo kỹ năng</p>
                 <div className="space-y-1.5">
                   {data.byType.map((t: any, i: number) => (
                     <div key={i} className="flex items-center justify-between text-xs bg-gray-50 rounded-lg px-2.5 py-1.5">
@@ -1188,7 +1186,7 @@ function UserActivityPanel({ user, onClose }: { user: any; onClose: () => void }
 
             {/* Recent attempts */}
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">Bài làm gần đây</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Bài làm gần đây</p>
               {!data?.recentAttempts?.length ? (
                 <p className="text-xs text-gray-400 py-3 text-center">Chưa có bài luyện tập nào</p>
               ) : (
@@ -1206,7 +1204,7 @@ function UserActivityPanel({ user, onClose }: { user: any; onClose: () => void }
 
             {/* Mock test attempts */}
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">Mock test đã làm</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Mock test đã làm</p>
               {!data?.mockAttempts?.length ? (
                 <p className="text-xs text-gray-400 py-3 text-center">Chưa làm mock test nào</p>
               ) : (
@@ -1240,8 +1238,8 @@ function EditUserDialog({ user, onClose, saving, onSave }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm">
-        <h3 className="font-display font-black text-lg mb-2">Chỉnh sửa tài khoản</h3>
+      <div className="bg-white rounded-lg p-6 w-full max-w-sm">
+        <h3 className="font-display font-semibold text-lg mb-2">Chỉnh sửa tài khoản</h3>
         <p className="text-xs text-gray-400 mb-4 break-all font-mono">{user.email}</p>
         <div className="space-y-4">
           <div>
@@ -1305,8 +1303,8 @@ function CreateUserDialog({ onClose, saving, onSave }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm">
-        <h3 className="font-display font-black text-lg mb-4">Thêm người dùng mới</h3>
+      <div className="bg-white rounded-lg p-6 w-full max-w-sm">
+        <h3 className="font-display font-semibold text-lg mb-4">Thêm người dùng mới</h3>
         <div className="space-y-4">
           <div>
             <label className="text-xs font-bold text-gray-600 block mb-1">Email</label>
@@ -1371,7 +1369,7 @@ export default function AdminPage() {
   if (!user || (user.role !== "admin" && user.role !== "teacher")) {
     return (
       <MainLayout>
-        <div className="p-8 text-center bg-white rounded-2xl max-w-md mx-auto mt-20 border border-gray-100">
+        <div className="p-8 text-center bg-white rounded-lg max-w-md mx-auto mt-20 border border-gray-100">
           <AlertCircle size={40} className="text-red-500 mx-auto mb-3" />
           <p className="text-red-600 font-semibold text-lg">Bạn không có quyền truy cập</p>
           <p className="text-xs text-gray-400 mt-1">Trang quản trị chỉ khả dụng đối với Quản trị viên hoặc Giáo viên.</p>
@@ -1386,7 +1384,7 @@ export default function AdminPage() {
     { key: "dashboard",    label: "Dashboard",          icon: BarChart3     },
     { key: "questions",    label: "Question Bank",      icon: ClipboardList },
     { key: "mock-tests",   label: "Quản lý Đề thi",     icon: BookOpen      },
-    { key: "ai-scoring",   label: "Chấm điểm & AI",     icon: Sparkles      },
+    { key: "ai-scoring",   label: "Chấm điểm & AI",     icon: Bot           },
     { key: "users",        label: "Người dùng",         icon: Users         },
   ];
 
@@ -1394,12 +1392,12 @@ export default function AdminPage() {
     <MainLayout>
       <div className="min-h-screen bg-brand-cream pb-12">
         {/* Header & Tabs */}
-        <div className="bg-white border-b border-gray-100 sticky top-14 z-20 shadow-sm">
+        <div className="bg-white border-b border-gray-100 sticky top-14 z-20">
           {/* Header */}
-          <div className="px-8 h-14 flex items-center justify-between">
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8">
             <div className="flex items-center gap-3">
               <Shield size={16} style={{ color: GOLD }} />
-              <h1 className="font-display font-black text-lg">Admin Control Center</h1>
+              <h1 className="notebook-heading">Quản trị PTE</h1>
               {adminStats && (
                 <div className="flex items-center gap-2 ml-2">
                   <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2.5 py-1 rounded-lg">{adminStats.totalUsers} học viên</span>
@@ -1413,12 +1411,12 @@ export default function AdminPage() {
           </div>
 
           {/* Tabs Bar */}
-          <div className="px-8 overflow-x-auto">
+          <div className="px-4 sm:px-8 overflow-x-auto">
             <div className="flex gap-1 min-w-max pb-0.5">
               {TABS.map(({ key, label, icon: Icon }) => (
                 <button key={key} onClick={() => setTab(key)}
-                  className={clsx("flex items-center gap-2 px-4 py-3 text-xs font-black uppercase tracking-wider border-b-2 transition-all duration-200",
-                    tab === key ? "border-brand-gold text-brand-gold" : "border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-50")}>
+                  className={clsx("flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-colors",
+                    tab === key ? "border-brand-primary text-brand-primary" : "border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-50")}>
                   <Icon size={13} /> {label}
                 </button>
               ))}
@@ -1427,7 +1425,7 @@ export default function AdminPage() {
         </div>
 
         {/* Tab Contents */}
-        <div className="px-8 py-6 max-w-7xl mx-auto">
+        <div className="min-w-0 px-4 py-6 sm:px-8 max-w-7xl mx-auto">
           {tab === "dashboard"  && <DashboardTab />}
           {tab === "questions"  && <QuestionsTab />}
           {tab === "mock-tests" && <MockTestsTab />}

@@ -25,7 +25,7 @@ function TranscriptPreview({
   const tokens = transcription.split(/(\s+)/);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-lg border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-4 py-3 border-b border-gray-50 flex items-center gap-2">
         <FileText size={16} className="text-brand-gold" />
         <p className="font-bold text-sm text-gray-900">Bản ghi âm</p>
@@ -172,7 +172,7 @@ export function MicSection({
         </p>
       )}
 
-      <div className="bg-gray-50 rounded-xl border border-gray-200 py-3 sm:py-4 mb-3 sm:mb-4 flex flex-col items-center px-2">
+      <div className="bg-gray-50 rounded-lg border border-gray-200 py-3 sm:py-4 mb-3 sm:mb-4 flex flex-col items-center px-2">
         <Waveform active={state === "recording"} />
         {state === "recording" && (
           <div className="flex items-center gap-2 mt-1.5 sm:mt-2">
@@ -197,10 +197,10 @@ export function MicSection({
             <button
               onClick={startRecording}
               className={clsx(
-                "w-14 h-14 rounded-full flex items-center justify-center text-white shadow-lg transition-all motion-safe:active:scale-95",
+                "w-14 h-14 rounded-full flex items-center justify-center text-white transition-all motion-safe:active:scale-95",
                 state === "countdown"
                   ? "bg-brand-gold animate-pulse hover:bg-brand-gold-bright shadow-[0_4px_16px_rgba(228,168,8,0.5)]"
-                  : "bg-brand-gold hover:bg-brand-gold-bright hover:scale-105 shadow-[0_4px_16px_rgba(228,168,8,0.35)]",
+                  : "bg-brand-gold hover:bg-brand-gold-bright hover:scale-105 shadow-card",
               )}
             >
               <Mic size={24} className="text-white" />
@@ -223,7 +223,7 @@ export function MicSection({
           <div className="flex flex-col items-center gap-1.5">
             <button
               onClick={handleReRecord}
-              className="w-14 h-14 rounded-full bg-brand-gold hover:bg-brand-gold-bright flex items-center justify-center text-white shadow-lg transition-all motion-safe:active:scale-95 hover:scale-105 shadow-[0_4px_16px_rgba(228,168,8,0.35)]"
+              className="w-14 h-14 rounded-full bg-brand-primary hover:bg-brand-orange flex items-center justify-center text-white transition-all motion-safe:active:scale-95 hover:scale-105 shadow-card"
             >
               <RotateCcw size={22} className="text-white" />
             </button>
@@ -233,7 +233,7 @@ export function MicSection({
       </div>
 
       {micError && (
-        <div className="mt-3 bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-start gap-2">
+        <div className="mt-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3 flex items-start gap-2">
           <AlertCircle size={18} className="text-red-500 flex-shrink-0 mt-0.5" />
           <p className="text-sm text-red-700 leading-snug">{micError}</p>
         </div>
@@ -247,7 +247,7 @@ export function MicSection({
       )}
 
       {submitMutation.isPending && (
-        <div className="mt-3 flex items-center justify-center gap-2 py-3 bg-amber-50 rounded-xl border border-amber-100">
+        <div className="mt-3 flex items-center justify-center gap-2 py-3 bg-amber-50 rounded-lg border border-amber-100">
           <span className="w-4 h-4 border-2 border-brand-gold border-t-transparent rounded-full animate-spin flex-shrink-0" />
           <p className="text-sm text-amber-700 font-medium">AI đang chấm điểm…</p>
         </div>
@@ -273,7 +273,7 @@ export function MicSection({
             )}
           {scoreResult.transcription &&
             wordComparisonStatus === "required_but_missing" && (
-              <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 text-sm text-amber-900">
+              <div className="bg-amber-50 border border-amber-100 rounded-lg px-4 py-3 text-sm text-amber-900">
                 Chưa có <strong>câu gốc</strong> trong database (điền{" "}
                 <code className="text-xs bg-white/80 px-1 rounded">
                   correctAnswer
@@ -299,8 +299,8 @@ export function MicSection({
             />
           )}
           {scoreResult.status === "SCORED" && showSuggestedAfterScore && suggestedAnswer && (
-            <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-4">
-              <h4 className="text-xs font-black uppercase tracking-widest text-blue-500 mb-2 flex items-center gap-1.5">
+            <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-4">
+              <h4 className="text-xs font-semibold uppercase tracking-widest text-blue-500 mb-2 flex items-center gap-1.5">
                 <Lightbulb className="w-3.5 h-3.5" />
                 <span>Gợi ý câu trả lời</span>
               </h4>
@@ -317,7 +317,7 @@ export function MicSection({
       )}
 
       {scoreResult?.status === "ERROR" && (
-        <div className="mt-4 p-4 rounded-xl bg-red-50 border border-red-100 text-center">
+        <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-100 text-center">
           <div className="flex items-center justify-center gap-1.5 text-red-600 font-bold mb-1">
             <AlertCircle className="w-4 h-4" />
             <span>Chấm điểm thất bại</span>

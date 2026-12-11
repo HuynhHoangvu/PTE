@@ -38,8 +38,8 @@ export function AudioWithMic({
       <SpeakingPromptAudio question={question} extraEnglishParts={extras}>
       {/* Prompt text for RTS */}
       {isRTS && question.content && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-blue-700 mb-2 sm:mb-3 flex items-center gap-1.5">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-3 sm:px-4 sm:py-4">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-700 mb-2 sm:mb-3 flex items-center gap-1.5">
             <MessageSquare className="w-3.5 h-3.5" />
             <span>Tình huống</span>
           </p>
@@ -60,8 +60,8 @@ export function AudioWithMic({
 
       {/* Transcript SGD */}
       {isSGD && !question.audioUrl && question.content && (
-        <div className="bg-purple-50 border border-purple-200 rounded-xl px-3 py-3 sm:px-4 sm:py-4 max-h-[42vh] sm:max-h-none overflow-y-auto">
-          <p className="text-[10px] font-black uppercase tracking-widest text-purple-600 mb-2 sm:mb-3 flex items-center gap-1.5">
+        <div className="bg-purple-50 border border-purple-200 rounded-lg px-3 py-3 sm:px-4 sm:py-4 max-h-[42vh] sm:max-h-none overflow-y-auto">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-600 mb-2 sm:mb-3 flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5" />
             <span>Băng thoại thảo luận</span>
           </p>

@@ -115,7 +115,7 @@ export function AudioTextAnswer({
 
   return (
     <PracticeContentFrame stepHint={stepHint}>
-      <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-2 sm:p-3">
+      <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-2 sm:p-3">
         <AudioPlayer
           src={question.audioUrl}
           countdownSeconds={7}
@@ -127,7 +127,7 @@ export function AudioTextAnswer({
         onChange={(e) => setAnswer(e.target.value)}
         disabled={submitted}
         rows={5}
-        className="w-full border border-gray-200 rounded-xl p-3 sm:p-4 text-[15px] sm:text-sm text-gray-800 resize-none min-h-[8rem] sm:min-h-0 focus:outline-none focus:border-brand-yellow transition-colors placeholder-gray-300 disabled:bg-gray-50"
+        className="w-full border border-gray-200 rounded-lg p-3 sm:p-4 text-[15px] sm:text-sm text-gray-800 resize-none min-h-[8rem] sm:min-h-0 focus:outline-none focus:border-brand-yellow transition-colors placeholder-gray-300 disabled:bg-gray-50"
         placeholder={
           maxWords
             ? `Viết câu trả lời (${minWords || 0}–${maxWords} từ)...`
@@ -166,7 +166,7 @@ export function AudioTextAnswer({
 
       {/* Tips / Gợi ý từ khóa cho SST */}
       {isSst && question.tips && (
-        <details className="group mt-3 bg-amber-50/70 border border-amber-200/80 rounded-xl overflow-hidden transition-all">
+        <details className="group mt-3 bg-amber-50/70 border border-amber-200/80 rounded-lg overflow-hidden transition-all">
           <summary className="px-4 py-2.5 flex items-center justify-between cursor-pointer list-none select-none hover:bg-amber-100/50">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-800">
               <Lightbulb className="w-4 h-4 text-amber-600" />
@@ -183,8 +183,8 @@ export function AudioTextAnswer({
       {submitted && (
         <div className="mt-4 space-y-3">
           {question.correctAnswer?.transcript && (
-            <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-1.5 flex items-center gap-1.5">
+            <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-500 mb-1.5 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" />
                 <span>Audio Transcript</span>
               </p>
@@ -194,8 +194,8 @@ export function AudioTextAnswer({
             </div>
           )}
           {question.suggestedAnswer && (
-            <div className="bg-green-50 border border-green-100 rounded-xl px-4 py-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-green-600 mb-1.5 flex items-center gap-1.5">
+            <div className="bg-green-50 border border-green-100 rounded-lg px-4 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-green-600 mb-1.5 flex items-center gap-1.5">
                 <Lightbulb className="w-3.5 h-3.5" />
                 <span>Suggested Answer</span>
               </p>
@@ -208,7 +208,7 @@ export function AudioTextAnswer({
       )}
 
       {result?.status === "ERROR" && (
-        <div className="mt-4 p-4 rounded-xl bg-red-50 border border-red-100 text-center">
+        <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-100 text-center">
           <div className="flex items-center justify-center gap-1.5 text-red-600 font-bold mb-1">
             <AlertCircle className="w-4 h-4" />
             <span>Chấm điểm thất bại</span>

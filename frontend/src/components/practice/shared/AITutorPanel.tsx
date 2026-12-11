@@ -1,7 +1,7 @@
 import React from "react";
 import { clsx } from "clsx";
 import { normalizeScore } from "../../../constants/scoring";
-import { Bot, Sparkles, Search, Volume2, Lightbulb, FileText, ChevronDown, ChevronUp, AlertTriangle } from "lucide-react";
+import { Bot, Search, Volume2, Lightbulb, FileText, ChevronDown, ChevronUp, AlertTriangle, ArrowUpRight } from "lucide-react";
 
 interface WordError {
   word: string;
@@ -42,7 +42,7 @@ const SCORE_LABELS: Record<string, string> = {
 
 function scoreColor(pct: number) {
   if (pct >= 0.8) return { text: "text-green-600", bg: "bg-green-500", badge: "bg-green-100 text-green-700 border-green-200" };
-  if (pct >= 0.6) return { text: "text-amber-600", bg: "bg-amber-400", badge: "bg-amber-50 text-amber-700 border-amber-200" };
+  if (pct >= 0.6) return { text: "text-amber-600", bg: "bg-amber-400", badge: "bg-amber-50 text-brand-primary border-amber-200" };
   return { text: "text-red-500", bg: "bg-red-400", badge: "bg-red-50 text-red-600 border-red-200" };
 }
 
@@ -93,31 +93,6 @@ function HighlightedTranscript({
   );
 }
 
-// ── Circular score ring ───────────────────────────────────────────────────────
-function ScoreRing({ score, max, size = 72 }: { score: number; max: number; size?: number }) {
-  const pct = Math.min(score / max, 1);
-  const r = (size - 8) / 2;
-  const circ = 2 * Math.PI * r;
-  const offset = circ - pct * circ;
-  const col = scoreColor(pct);
-
-  return (
-    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f3f4f6" strokeWidth={8} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-          stroke={pct >= 0.8 ? "#22c55e" : pct >= 0.6 ? "#f59e0b" : "#ef4444"}
-          strokeWidth={8} strokeDasharray={circ} strokeDashoffset={offset}
-          strokeLinecap="round" style={{ transition: "stroke-dashoffset 1s ease" }} />
-      </svg>
-      <div className="absolute text-center">
-        <p className={clsx("font-display font-black text-base leading-none", col.text)}>{Math.min(score, max)}</p>
-        <p className="text-[9px] text-gray-400">/{max}</p>
-      </div>
-    </div>
-  );
-}
-
 export function AITutorPanel({
   totalScore: rawTotal, maxScore, feedback, tutorTip, breakdown,
   transcription, wordErrors = [], vocabSuggestions = [], mode = "speaking",
@@ -128,7 +103,6 @@ export function AITutorPanel({
 
   const totalScore = normalizeScore(rawTotal, maxScore);
   const pct = totalScore / maxScore;
-  const col = scoreColor(pct);
 
   const scoreLabel =
     pct >= 0.8 ? "Xuất sắc" :
@@ -142,14 +116,11 @@ export function AITutorPanel({
   return (
     <div className="space-y-3 mt-4">
       {/* ── Score header ── */}
-      <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
-        <div className="flex items-center gap-5">
-          <ScoreRing score={totalScore} max={maxScore} size={80} />
-          <div className="flex-1">
-            <p className="font-display font-black text-xl text-gray-900">{scoreLabel}</p>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {totalScore}/{maxScore} điểm
-            </p>
+      <div className="card p-5">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+          <p className="text-3xl font-semibold tabular-nums text-brand-black">{totalScore}<span className="ml-1 text-sm font-normal text-gray-600">/{maxScore}</span></p>
+          <div className="min-w-36 flex-1">
+            <p className="font-display font-semibold text-xl text-gray-900">{scoreLabel}</p>
             {feedback && !feedback.includes("không hoàn chỉnh") && (
               <p className="text-xs text-gray-600 mt-2 leading-relaxed">{feedback}</p>
             )}
@@ -177,7 +148,7 @@ export function AITutorPanel({
                       style={{ width: `${Math.min(p * 100, 100)}%` }}
                     />
                   </div>
-                  <p className={clsx("text-[11px] font-black w-10 text-right flex-shrink-0", c.text)}>
+                  <p className={clsx("text-[11px] font-semibold w-10 text-right flex-shrink-0", c.text)}>
                     {val}/{maxVal}
                   </p>
                 </div>
@@ -189,13 +160,13 @@ export function AITutorPanel({
 
       {/* ── AI Tutor Tip ── */}
       {tutorTip && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+        <div className="rounded-2xl border border-green-100 bg-brand-mint px-4 py-3">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center flex-shrink-0 text-amber-700">
+            <div className="w-9 h-9 rounded-lg bg-white border border-green-100 flex items-center justify-center flex-shrink-0 text-brand-primary">
               <Bot className="w-5 h-5" />
             </div>
             <div className="flex-1">
-              <p className="font-bold text-xs text-amber-700 uppercase tracking-widest mb-1">AI Tutor</p>
+              <p className="font-bold text-xs text-brand-primary uppercase tracking-widest mb-1">AI Tutor</p>
               <p className="text-sm text-amber-900 leading-relaxed">{tutorTip}</p>
             </div>
           </div>
@@ -204,11 +175,11 @@ export function AITutorPanel({
 
       {/* ── Word-level pronunciation errors (Speaking) ── */}
       {mode === "speaking" && wordErrors.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-50 flex items-center gap-2">
             <Search className="w-4 h-4 text-gray-500" />
             <p className="font-bold text-sm text-gray-900">Lỗi phát âm cụ thể</p>
-            <span className="ml-auto bg-red-100 text-red-600 text-[10px] font-black px-2 py-0.5 rounded-full">
+            <span className="ml-auto bg-red-100 text-red-600 text-[10px] font-semibold px-2 py-0.5 rounded-full">
               {wordErrors.length} lỗi
             </span>
           </div>
@@ -222,10 +193,10 @@ export function AITutorPanel({
                 <Volume2 className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-red-600 text-sm bg-red-50 px-2 py-0.5 rounded-lg">
-                      "{err.word}"
+                    <span className="font-bold text-red-600 text-sm bg-red-50 px-2 py-0.5 rounded-lg max-w-[200px] truncate">
+                      "{String(err.word || '').slice(0, 40)}"
                     </span>
-                    <span className="text-xs text-gray-400">{err.issue}</span>
+                    <span className="text-xs text-gray-400 truncate max-w-[220px]">{String(err.issue || '').slice(0, 120)}</span>
                   </div>
                   {expandedError === i && (
                     <div className="text-xs text-gray-700 mt-2 leading-relaxed bg-amber-50 rounded-lg px-3 py-2 border border-amber-100 flex items-start gap-1.5">
@@ -245,11 +216,11 @@ export function AITutorPanel({
 
       {/* ── Vocabulary upgrades (Writing) ── */}
       {mode === "writing" && vocabSuggestions.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-50 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-blue-500" />
+            <ArrowUpRight className="w-4 h-4 text-blue-500" />
             <p className="font-bold text-sm text-gray-900">Nâng cấp từ vựng</p>
-            <span className="ml-auto bg-blue-100 text-blue-600 text-[10px] font-black px-2 py-0.5 rounded-full">
+            <span className="ml-auto bg-blue-100 text-blue-600 text-[10px] font-semibold px-2 py-0.5 rounded-full">
               +điểm từ vựng
             </span>
           </div>
@@ -278,7 +249,7 @@ export function AITutorPanel({
 
       {/* ── Transcription (Speaking) ── */}
       {showTranscriptSection && mode === "speaking" && transcription && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-gray-100 shadow-sm overflow-hidden">
           <button
             onClick={() => setShowTranscript((v) => !v)}
             className="w-full px-4 py-3 flex items-center justify-between active:bg-gray-50 transition-colors"
@@ -308,7 +279,7 @@ export function AITutorPanel({
           </button>
           {showTranscript && (
             <div className="px-4 pb-4 border-t border-gray-50">
-              <div className="mt-3 bg-gray-50 rounded-xl p-3">
+              <div className="mt-3 bg-gray-50 rounded-lg p-3">
                 {wordErrors.length > 0 ? (
                   <HighlightedTranscript transcription={transcription} wordErrors={wordErrors} />
                 ) : (

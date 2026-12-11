@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Patch, Param, Body, UseGuards, Request } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { MockTestService } from './mock-test.service';
+import { MockTestService, MockProgress } from './mock-test.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 
 @ApiTags('Mock Tests')
@@ -35,13 +35,13 @@ export class MockTestController {
   saveProgress(
     @Param('attemptId') attemptId: string,
     @Request() req,
-    @Body() body: { answers?: any; currentQuestionIndex?: number; timeRemainingSeconds?: number },
+    @Body() body: MockProgress,
   ) {
     return this.mockTestService.saveProgress(attemptId, req.user.userId, body);
   }
 
   @Post('attempts/:attemptId/submit')
-  submitAttempt(@Param('attemptId') attemptId: string, @Request() req) {
-    return this.mockTestService.submitAttempt(attemptId, req.user.userId);
+  submitAttempt(@Param('attemptId') attemptId: string, @Request() req, @Body() body?: MockProgress) {
+    return this.mockTestService.submitAttempt(attemptId, req.user.userId, body);
   }
 }

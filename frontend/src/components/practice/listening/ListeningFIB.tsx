@@ -34,7 +34,7 @@ export function ListeningFIB({ question }: { question: Question }) {
   let blankSeq = 0;
   return (
     <PracticeContentFrame stepHint="Nghe audio → Gõ từ vào chỗ trống">
-      <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-2 sm:p-3">
+      <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-2 sm:p-3">
         <AudioPlayer
           src={question.audioUrl}
           countdownSeconds={7}
@@ -70,8 +70,8 @@ export function ListeningFIB({ question }: { question: Question }) {
       </div>
 
       {submitted && question.correctAnswer && (
-        <div className="mt-4 bg-green-50 border border-green-100 rounded-xl px-4 py-3">
-          <p className="text-[10px] font-black uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
+        <div className="mt-4 bg-green-50 border border-green-100 rounded-lg px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Đáp án đúng (Correct Answers)</span>
           </p>
@@ -90,9 +90,9 @@ export function ListeningFIB({ question }: { question: Question }) {
       )}
 
       {result?.status === "SCORED" && (
-        <div className="bg-gray-50 rounded-xl p-3">
+        <div className="bg-gray-50 rounded-lg p-3">
           {fibTotal > 0 && (
-            <p className="text-sm font-black text-brand-orange mb-1">
+            <p className="text-sm font-semibold text-brand-orange mb-1">
               Điểm: {fibCorrect}/{fibTotal} blanks
             </p>
           )}

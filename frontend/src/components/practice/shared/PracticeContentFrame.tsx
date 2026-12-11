@@ -5,7 +5,7 @@ import { clsx } from "clsx";
 export function PracticeStepHint({ children }: { children: React.ReactNode }) {
   return (
     <p
-      className="text-[11px] font-black uppercase tracking-widest text-gray-400 text-center leading-tight px-2 pt-1 pb-2"
+      className="text-[11px] font-semibold uppercase tracking-widest text-gray-400 text-center leading-tight px-2 pt-1 pb-2"
       role="status"
     >
       {children}

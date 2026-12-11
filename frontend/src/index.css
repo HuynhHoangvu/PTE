@@ -6,54 +6,86 @@
   * { box-sizing: border-box; }
 
   body {
-    font-family: 'Nunito', system-ui, sans-serif;
-    background: linear-gradient(175deg, #fffdf8 0%, #fefce8 50%, #fdf6d9 100%);
-    background-attachment: fixed;
-    color: #0A0A12;
+    @apply bg-brand-cream font-sans text-brand-black antialiased;
   }
-  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  :focus-visible { outline: 2px solid #1F7F4D; outline-offset: 3px; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #f5e0a8; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #e4a808; }
+  ::-webkit-scrollbar-thumb { background: #9cc9ab; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #1F7F4D; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
+  .study-shell {
+    @apply min-h-screen bg-brand-cream;
+  }
+  .study-hero {
+    @apply relative isolate overflow-hidden rounded-[26px] border border-green-100 bg-brand-mint;
+  }
+  .study-skill {
+    @apply flex h-full min-h-32 min-w-0 flex-col items-start gap-2 rounded-[20px] border border-brand-ink/10 p-4 shadow-card transition-colors hover:border-brand-primary/50 sm:min-h-36;
+  }
+  .study-mascot {
+    @apply h-auto object-contain;
+  }
+  .notebook-page {
+    @apply mx-auto w-full max-w-5xl px-4 py-6 sm:px-7 sm:py-8;
+  }
+  .notebook-title {
+    @apply font-display text-3xl font-extrabold leading-tight tracking-tight text-brand-ink sm:text-4xl;
+  }
+  .notebook-heading {
+    @apply font-display text-xl font-extrabold tracking-tight text-brand-ink;
+  }
+  .notebook-list {
+    @apply divide-y divide-green-100 overflow-hidden rounded-[20px] border border-green-100 bg-white shadow-card;
+  }
+  .notebook-row {
+    @apply flex w-full min-w-0 items-center gap-3 px-4 py-3.5 text-left text-sm transition-colors hover:bg-brand-gold-soft/55;
+  }
+  .notebook-nav-link {
+    @apply flex items-center gap-3 rounded-2xl px-3 py-3 font-display text-base font-bold text-brand-ink hover:bg-brand-mint;
+  }
+  .notebook-nav-active {
+    @apply bg-brand-primary font-extrabold text-white hover:bg-brand-orange hover:text-white;
+  }
+
   /* ── Buttons ─────────────────────────────────────────────────── */
   .btn-yellow {
-    @apply inline-flex items-center justify-center gap-2 font-bold px-4 py-2 rounded-xl
-           bg-brand-gold text-white text-sm
-           hover:bg-brand-gold-bright transition-all duration-150
-           shadow-gold-sm hover:shadow-gold-md;
-  }
-  .btn-gold-gradient {
-    @apply inline-flex items-center justify-center gap-2 font-bold px-4 py-2 rounded-xl
-           bg-gold-gradient text-white text-sm
-           transition-all duration-150 shadow-gold-sm hover:shadow-gold-md
-           hover:brightness-110;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 font-display font-extrabold
+           min-h-12 bg-brand-primary text-base text-white hover:bg-brand-orange
+           transition-colors disabled:opacity-50;
   }
   .btn-orange {
-    @apply inline-flex items-center justify-center gap-2 font-bold px-4 py-2 rounded-xl
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 font-display font-extrabold
            bg-brand-orange text-white text-sm
            hover:bg-brand-orange-deep transition-all duration-150;
   }
   .btn-dark {
-    @apply inline-flex items-center justify-center gap-2 font-bold px-4 py-2 rounded-xl
-           bg-brand-black text-brand-gold text-sm
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 font-display font-extrabold
+           bg-brand-black text-white text-sm
            hover:bg-brand-dark2 transition-all duration-150;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 font-bold px-4 py-2 rounded-xl
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 font-display font-extrabold
            border border-gray-200 bg-white text-gray-600 text-sm
-           hover:border-brand-gold/40 hover:text-brand-gold transition-all duration-150;
+           hover:border-brand-gold/40 hover:text-brand-gold transition-colors duration-150;
   }
 
   /* ── Cards ───────────────────────────────────────────────────── */
   .card {
-    @apply bg-white border border-gray-100 rounded-2xl shadow-card
-           transition-[box-shadow,transform,border-color] duration-200 ease-out;
+    @apply rounded-[20px] border border-green-100 bg-white shadow-card;
   }
   .card-dark {
-    @apply bg-brand-dark2 border border-brand-dark3 rounded-2xl;
+    @apply rounded-lg border border-brand-dark3 bg-brand-charcoal;
   }
 
   /* Practice / question screens — mobile padding + thanh điều hướng cố định (PracticeLayout pb lớn) */
@@ -67,7 +99,7 @@
     @apply text-[15px] sm:text-base leading-snug sm:leading-relaxed text-gray-800;
   }
   .practice-passage-scroll {
-    @apply bg-gray-50 rounded-xl border border-gray-200 p-3 sm:p-4 max-h-[40vh] sm:max-h-52 md:max-h-60 overflow-y-auto;
+    @apply bg-gray-50 rounded-lg border border-gray-200 p-3 sm:p-4 max-h-[40vh] sm:max-h-52 md:max-h-60 overflow-y-auto;
   }
 
   /* Từng từ trong đề — bấm để nghe đọc; hover tô vàng nhẹ để biết là bấm được */
@@ -76,7 +108,7 @@
   }
   .speak-word:hover,
   .speak-word:focus-visible {
-    background-color: rgba(228, 168, 8, 0.22); /* brand-gold @ 22% */
+    background-color: rgba(31,127,77,0.18); /* brand-gold @ 22% */
   }
 
   /* Khung luồng làm bài — căn lề & độ rộng đọc thoải mái */
@@ -109,16 +141,6 @@
            bg-orange-50 text-orange-700;
   }
 
-  /* ── Sidebar Nav ─────────────────────────────────────────────── */
-  .nav-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold
-           text-gray-500 cursor-pointer transition-all duration-150
-           hover:bg-white/[0.06] hover:text-gray-300;
-  }
-  .nav-item-active {
-    @apply bg-brand-gold text-white shadow-gold-sm;
-  }
-
   /* ── Analysis Table ──────────────────────────────────────────── */
   .analysis-table th {
     @apply text-[11px] font-bold text-gray-400 uppercase tracking-wider
@@ -128,35 +150,12 @@
     @apply text-[13px] py-3 px-4 border-b border-gray-50;
   }
 
-  /* ── Shimmer chữ trên nền than / vàng đậm ─ */
-  .text-gold-gradient {
-    background: linear-gradient(90deg, #f2ee8c, #ffffff, #ffea80);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  .text-gold-gradient-animate {
-    background: linear-gradient(90deg, #fef9c3, #ffffff, #fdd52f, #fef9c3);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: shimmer 2.5s linear infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .text-gold-gradient-animate {
-      animation: none;
-      background-position: center;
-    }
-  }
-
   /* ── Stat card ───────────────────────────────────────────────── */
   .stat-card {
-    @apply bg-white border border-gray-100 rounded-2xl shadow-card p-4 flex items-center gap-4;
+    @apply bg-white border border-gray-100 rounded-lg shadow-card p-4 flex items-center gap-4;
   }
   .stat-icon {
-    @apply w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0;
+    @apply w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0;
   }
 }
 
@@ -187,28 +186,19 @@
 /* ── Mobile App Utilities ──────────────────────────────────────────────── */
 .mobile-shell {
   @apply min-h-screen bg-brand-cream;
-  background: linear-gradient(175deg, #fffdf8 0%, #fefce8 50%, #fdf6d9 100%);
-  background-attachment: fixed;
 }
 
 /* Bottom tab safe area */
 .tab-bar {
   @apply fixed bottom-0 left-0 right-0 z-50;
-  background: rgba(255,255,255,0.92);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(228,168,8,0.12);
-  box-shadow: 0 -4px 24px rgba(0,0,0,0.06);
+  @apply border-t border-green-100 bg-white;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Mobile header with safe area */
 .mobile-header {
   @apply fixed top-0 left-0 right-0 z-40;
-  background: rgba(255,253,248,0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(228,168,8,0.1);
+  @apply border-b border-green-100 bg-white;
   padding-top: env(safe-area-inset-top, 0px);
 }
 
@@ -226,55 +216,43 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Premium soft card */
-.m-card {
-  @apply bg-white/90 rounded-2xl border border-gray-100 shadow-card;
-}
-.m-card-elevated {
-  background: rgba(255,255,255,0.95);
-  @apply rounded-2xl border border-gray-100;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.07), 0 1px 4px rgba(0,0,0,0.04);
-}
-.m-card-glass {
-  background: rgba(255,255,255,0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  @apply rounded-2xl border border-white/60;
+/* Mobile surfaces */
+.m-card, .m-card-elevated, .m-card-glass {
+  @apply rounded-[20px] border border-green-100 bg-white shadow-card;
 }
 .m-card-dark {
-  background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
-  @apply rounded-2xl border border-white/10;
+  @apply rounded-lg border border-brand-dark3 bg-brand-charcoal;
 }
 
 /* Pill button */
 .m-btn-primary {
-  @apply inline-flex items-center justify-center gap-2 font-bold rounded-2xl
+  @apply inline-flex items-center justify-center gap-2 font-bold rounded-lg
          bg-brand-gold text-white min-h-[48px] px-6
          transition-all duration-200 active:scale-[0.97]
-         shadow-gold-sm;
+         shadow-none;
 }
 .m-btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 font-semibold rounded-2xl
+  @apply inline-flex items-center justify-center gap-2 font-semibold rounded-lg
          bg-white text-gray-700 min-h-[48px] px-6 border border-gray-200
          transition-all duration-200 active:scale-[0.97];
 }
 .m-btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 font-semibold rounded-2xl
+  @apply inline-flex items-center justify-center gap-2 font-semibold rounded-lg
          text-brand-gold min-h-[48px] px-6
          transition-all duration-200 active:scale-[0.97];
 }
 .m-btn-dark {
-  @apply inline-flex items-center justify-center gap-2 font-bold rounded-2xl
+  @apply inline-flex items-center justify-center gap-2 font-bold rounded-lg
          bg-brand-black text-brand-gold-bright min-h-[48px] px-6
          transition-all duration-200 active:scale-[0.97];
 }
 .m-btn-sm {
-  @apply min-h-[36px] px-4 text-sm rounded-xl;
+  @apply min-h-[36px] px-4 text-sm rounded-lg;
 }
 
 /* Mobile input */
 .m-input {
-  @apply w-full rounded-2xl border border-gray-200 bg-white/80
+  @apply w-full rounded-lg border border-gray-200 bg-white/80
          px-4 py-3.5 text-base text-gray-900 placeholder:text-gray-400
          focus:outline-none focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/20
          transition-all duration-200;
@@ -286,7 +264,7 @@
   background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s linear infinite;
-  @apply rounded-xl;
+  @apply rounded-lg;
 }
 
 /* Section header */
@@ -332,12 +310,12 @@
 .skill-icon-speaking  { @apply bg-amber-50 text-amber-600; }
 .skill-icon-writing   { @apply bg-blue-50 text-blue-600; }
 .skill-icon-reading   { @apply bg-green-50 text-green-600; }
-.skill-icon-listening { @apply bg-purple-50 text-purple-600; }
+.skill-icon-listening { @apply bg-brand-gold-soft text-brand-orange-deep; }
 
 /* Score ring */
 .score-ring-bg {
   @apply rounded-full;
-  background: conic-gradient(#e4a808 var(--pct, 0%), #f3f4f6 0%);
+  background: conic-gradient(#1F7F4D var(--pct, 0%), #f3f4f6 0%);
 }
 
 /* Waveform bar animation */
@@ -387,4 +365,66 @@
   .m-btn-dark:active {
     transform: none !important;
   }
+}
+
+/* Kangaroo interactions. Motion is opt-in under the OS preference. */
+@media (prefers-reduced-motion: no-preference) {
+  .study-enter {
+    animation: study-entrance 440ms cubic-bezier(.2,.7,.25,1) both;
+  }
+
+  .kangaroo-wave {
+    transform-origin: 50% 95%;
+    animation: kangaroo-wave 4.8s ease-in-out infinite;
+  }
+
+  .kangaroo-celebrate {
+    transform-origin: 50% 92%;
+    animation: kangaroo-celebrate 780ms cubic-bezier(.25,.7,.3,1.1) both;
+  }
+
+  .study-skill, .study-cta {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
+  }
+
+  .study-skill:active, .study-cta:active {
+    transform: scale(.97);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .study-skill:hover, .study-skill:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(31,127,77,.13);
+  }
+
+  .study-skill img, .study-cta svg {
+    transition: transform 200ms ease;
+  }
+
+  .study-skill:hover img, .study-skill:focus-visible img {
+    transform: rotate(-8deg) scale(1.12);
+  }
+
+  .study-cta:hover svg, .study-cta:focus-visible svg {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes study-entrance {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes kangaroo-wave {
+  0%, 35%, 100% { transform: translateY(0) rotate(0); }
+  9% { transform: translateY(-7px) rotate(-3deg); }
+  18% { transform: translateY(-4px) rotate(3deg); }
+  26% { transform: translateY(-3px) rotate(-2deg); }
+}
+
+@keyframes kangaroo-celebrate {
+  0% { opacity: 0; transform: translateY(12px) scale(.9); }
+  48% { opacity: 1; transform: translateY(-13px) rotate(-6deg) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
 }

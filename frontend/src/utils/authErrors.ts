@@ -1,30 +1,44 @@
 import axios from 'axios';
 
-/** Nest validation / auth; mạng lỗi không có response */
-export function formatAuthError(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const msg = err.response?.data?.message;
-    if (Array.isArray(msg)) return msg.join(' ');
-    if (typeof msg === 'string' && msg.trim()) {
-      const lower = msg.toLowerCase();
-      if (
-        lower.includes('invalid credentials') ||
-        lower.includes('wrong password') ||
-        lower.includes('user not found')
-      ) {
-        return 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.';
-      }
-      if (lower.includes('email already exists') || lower.includes('email must be unique')) {
-        return 'Email này đã được đăng ký trên hệ thống.';
-      }
-      if (msg.includes('Token Google không hợp lệ')) {
-        return 'Đăng nhập bằng Google thất bại. Vui lòng thử lại.';
-      }
-      return msg;
-    }
-    if (!err.response) {
-      return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng (Internet/Wifi/3G/4G) của điện thoại hoặc thử lại sau.';
-    }
+export function formatAuthError(error: unknown, language: 'vi' | 'en'): string {
+  const vi = language === 'vi';
+  const generic = vi ? 'Đã xảy ra lỗi. Vui lòng thử lại.' : 'Something went wrong. Please try again.';
+  if (!axios.isAxiosError(error)) return generic;
+  if (!error.response) {
+    return vi ? 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.'
+      : 'Could not reach the server. Check your connection and try again.';
   }
-  return 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.';
+
+  const message = error.response.data?.message;
+  if (Array.isArray(message)) {
+    return vi ? 'Vui lòng kiểm tra thông tin đã nhập và thử lại.'
+      : 'Check the information you entered and try again.';
+  }
+  if (typeof message !== 'string') return generic;
+
+  if (/invalid credentials|wrong password|user not found/i.test(message)) {
+    return vi ? 'Email hoặc mật khẩu không chính xác.' : 'Incorrect email or password.';
+  }
+  if (/email already|email must be unique/i.test(message)) {
+    return vi ? 'Email này đã được đăng ký.' : 'This email is already registered.';
+  }
+  if (message.includes('chỉ đăng nhập bằng Google')) {
+    return vi ? 'Tài khoản này dùng đăng nhập Google.' : 'Use Google to sign in to this account.';
+  }
+  if (message.includes('đã bị khóa')) {
+    return vi ? 'Tài khoản này đã bị khóa hoặc vô hiệu hóa.' : 'This account has been locked or disabled.';
+  }
+  if (message.includes('GOOGLE_CLIENT_ID')) {
+    return vi ? 'Máy chủ chưa cấu hình đăng nhập Google.' : 'Google sign-in is not configured on this server.';
+  }
+  if (message.includes('Token Google không hợp lệ')) {
+    return vi ? 'Đăng nhập Google thất bại. Vui lòng thử lại.' : 'Google sign-in failed. Please try again.';
+  }
+  if (message.includes('Google không có email')) {
+    return vi ? 'Tài khoản Google không cung cấp email.' : 'Your Google account did not provide an email address.';
+  }
+  if (message.includes('gắn với tài khoản Google khác')) {
+    return vi ? 'Email này đã liên kết với tài khoản Google khác.' : 'This email is linked to a different Google account.';
+  }
+  return generic;
 }

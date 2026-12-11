@@ -10,7 +10,7 @@ export function DescribeImage({ question }: { question: Question }) {
     return (
       <PracticeContentFrame>
         <div className="practice-body-plain py-8 sm:py-12 text-center">
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 sm:p-8 max-w-md mx-auto">
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-5 sm:p-8 max-w-md mx-auto">
             <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mx-auto mb-3 text-amber-700">
               <ImageOff className="w-6 h-6" />
             </div>
@@ -36,14 +36,14 @@ export function DescribeImage({ question }: { question: Question }) {
           className="px-3 pt-2 pb-1 sm:px-6 sm:py-5 lg:border-r lg:border-gray-100 lg:flex-[1.15] lg:min-w-0 flex flex-col"
         >
           <div
-            className="rounded-2xl border border-gray-200 bg-gray-50/90 p-1.5 sm:p-3 flex items-center justify-center
+            className="rounded-lg border border-gray-200 bg-gray-50/90 p-1.5 sm:p-3 flex items-center justify-center
                        max-h-[38vh] sm:max-h-[48vh] overflow-auto
                        lg:max-h-[min(78vh,880px)] lg:min-h-[min(48vh,480px)]"
           >
             <img
               src={question.imageUrl}
               alt="Biểu đồ cần mô tả"
-              className="w-full h-auto max-h-[34vh] sm:max-h-[44vh] object-contain rounded-xl shadow-sm
+              className="w-full h-auto max-h-[34vh] sm:max-h-[44vh] object-contain rounded-lg shadow-sm
                          lg:max-h-[min(74vh,840px)]"
             />
           </div>
@@ -62,8 +62,8 @@ export function DescribeImage({ question }: { question: Question }) {
 
       {question.suggestedAnswer && (
         <div className="px-3 pb-3 sm:px-5 sm:pb-5">
-          <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-3 sm:px-4 sm:py-4 mt-2">
-            <h4 className="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-2 flex items-center gap-1">
+          <div className="bg-blue-50 border border-blue-100 rounded-lg px-3 py-3 sm:px-4 sm:py-4 mt-2">
+            <h4 className="text-[10px] font-semibold uppercase tracking-widest text-blue-500 mb-2 flex items-center gap-1">
               <Lightbulb className="w-3.5 h-3.5 text-blue-500" />
               <span>Gợi ý mẫu</span>
             </h4>

@@ -88,7 +88,7 @@ export function SpeakableText({
           role="dialog"
           aria-label={`Nghĩa của từ ${popover.word}`}
           onClick={(e) => e.stopPropagation()}
-          className="fixed z-50 w-64 max-w-[80vw] rounded-xl border border-gray-200 bg-white shadow-lg p-3 text-left normal-case"
+          className="fixed z-50 w-64 max-w-[80vw] rounded-lg border border-gray-200 bg-white p-3 text-left normal-case"
           style={{ top: popover.top, left: Math.max(8, Math.min(popover.left, window.innerWidth - 264)) }}
         >
           <div className="flex items-center justify-between mb-1.5">

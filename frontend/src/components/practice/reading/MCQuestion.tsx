@@ -80,7 +80,7 @@ export function MCQuestion({
               key={opt.label}
               onClick={() => toggle(opt.label)}
               className={clsx(
-                "flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl border-2 cursor-pointer transition-all",
+                "flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-lg border-2 cursor-pointer transition-all",
                 isCorrect
                   ? "border-green-400 bg-green-50"
                   : isWrong
@@ -116,7 +116,7 @@ export function MCQuestion({
                 </div>
               )}
               <div className="flex gap-2 flex-1">
-                <span className="text-xs font-black text-gray-400 mt-0.5">
+                <span className="text-xs font-semibold text-gray-400 mt-0.5">
                   {opt.label}
                 </span>
                 <span className="text-[14px] sm:text-sm text-gray-800 leading-snug">{opt.text}</span>
@@ -147,7 +147,7 @@ export function MCQuestion({
         </div>
       )}
       {result?.status === "SCORED" && (
-        <div className="bg-gray-50 rounded-xl p-3 border border-gray-200">
+        <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
           <p className="text-sm font-bold text-brand-orange">{result.feedback}</p>
         </div>
       )}

@@ -1,9 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { MockTest, MockTestAttempt, MockTestAttemptStatus } from './mock-test.entity';
 import { Question } from '../questions/question.entity';
 import { Attempt, AttemptStatus } from '../attempts/attempt.entity';
+
+export type MockProgress = {
+  answers?: Record<string, unknown>;
+  currentQuestionIndex?: number;
+  timeRemainingSeconds?: number;
+};
 
 @Injectable()
 export class MockTestService {
@@ -81,12 +87,12 @@ export class MockTestService {
   async saveProgress(
     attemptId: string,
     userId: string,
-    body: { answers?: Record<string, any>; currentQuestionIndex?: number; timeRemainingSeconds?: number },
+    body: MockProgress,
   ) {
     const attempt = await this.attemptRepo.findOne({ where: { id: attemptId, userId } });
     if (!attempt) throw new NotFoundException();
 
-    await this.attemptRepo.update(attemptId, {
+    await this.attemptRepo.update({ id: attemptId, userId, status: MockTestAttemptStatus.IN_PROGRESS }, {
       answers: { ...attempt.answers, ...body.answers },
       currentQuestionIndex: body.currentQuestionIndex ?? attempt.currentQuestionIndex,
       timeRemainingSeconds: body.timeRemainingSeconds ?? attempt.timeRemainingSeconds,
@@ -95,15 +101,20 @@ export class MockTestService {
     return { saved: true };
   }
 
-  async submitAttempt(attemptId: string, userId: string) {
+  async submitAttempt(attemptId: string, userId: string, progress?: MockProgress) {
     const attempt = await this.attemptRepo.findOne({
       where: { id: attemptId, userId },
       relations: ['mockTest'],
     });
     if (!attempt) throw new NotFoundException();
 
+    if (attempt.status === MockTestAttemptStatus.COMPLETED) {
+      return { totalScore: attempt.totalScore, sectionScores: attempt.sectionScores, attemptId };
+    }
+    if (attempt.status !== MockTestAttemptStatus.IN_PROGRESS) throw new ConflictException('Mock attempt is not in progress');
+
     const mt = attempt.mockTest;
-    const answers = attempt.answers || {};
+    const answers = { ...attempt.answers, ...progress?.answers };
 
     // Load all questions for proper scoring
     const allIds = [
@@ -116,7 +127,12 @@ export class MockTestService {
     const qMap = new Map(questions.map((q) => [q.id, q]));
 
     const [speaking, writing, reading, listening] = await Promise.all([
-      this.scoreSpeakingSection(userId, mt.sections.speaking, answers),
+      this.scoreSpeakingSection(userId, mt.sections.speaking, answers).catch(async (error) => {
+        if (progress && error instanceof ConflictException) {
+          await this.saveProgress(attemptId, userId, progress);
+        }
+        throw error;
+      }),
       this.scoreWritingSection(mt.sections.writing, answers, qMap),
       this.scoreObjectiveSection(mt.sections.reading, answers, qMap),
       this.scoreObjectiveSection(mt.sections.listening, answers, qMap),
@@ -125,13 +141,23 @@ export class MockTestService {
     const sectionScores = { speaking, writing, reading, listening };
     const totalScore = Math.round((speaking + writing + reading + listening) / 4);
 
-    await this.attemptRepo.update(attemptId, {
+    const result = await this.attemptRepo.update({ id: attemptId, userId, status: MockTestAttemptStatus.IN_PROGRESS }, {
+      answers,
+      currentQuestionIndex: progress?.currentQuestionIndex ?? attempt.currentQuestionIndex,
+      timeRemainingSeconds: progress?.timeRemainingSeconds ?? attempt.timeRemainingSeconds,
       status:       MockTestAttemptStatus.COMPLETED,
       completedAt:  new Date(),
       totalScore,
       sectionScores,
     });
 
+    if (!result.affected) {
+      const saved = await this.attemptRepo.findOneBy({ id: attemptId, userId });
+      if (saved?.status === MockTestAttemptStatus.COMPLETED) {
+        return { totalScore: saved.totalScore, sectionScores: saved.sectionScores, attemptId };
+      }
+      throw new ConflictException('Mock attempt is not in progress');
+    }
     return { totalScore, sectionScores, attemptId };
   }
 
@@ -151,14 +177,27 @@ export class MockTestService {
       // Answer stored as { attemptId: 'xxx' } when audio was submitted
       const attemptId = typeof answer === 'object' ? answer.attemptId : null;
       if (attemptId) {
-        const prac = await this.practiceRepo.findOne({ where: { id: attemptId } });
-        if (prac?.totalScore != null) {
-          scores.push(prac.totalScore);
+        const prac = await this.practiceRepo.findOne({ where: { id: attemptId, userId, questionId: qid } });
+        if (prac?.status === AttemptStatus.SCORING || prac?.status === AttemptStatus.PENDING) {
+          throw new ConflictException({
+            code: 'MOCK_SPEAKING_SCORING',
+            message: 'Đang chấm Speaking. Vui lòng thử nộp lại sau.',
+          });
+        }
+        if (prac?.status === AttemptStatus.SCORED && prac.totalScore != null) {
+          const rubricMax = Object.entries(prac.scoreBreakdown ?? {}).reduce(
+            (sum, [key, value]) => sum + (key.endsWith('_max') && typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0),
+            0,
+          );
+          // Legacy scores may already be stored on the 90-point scale.
+          const score = rubricMax > 0 && prac.totalScore <= rubricMax
+            ? prac.totalScore * 90 / rubricMax
+            : prac.totalScore;
+          scores.push(Math.max(0, Math.min(90, score)));
           continue;
         }
       }
-      // Recorded but score not yet available → give credit 50/90
-      scores.push(50);
+      scores.push(0);
     }
 
     if (!scores.length) return 0;

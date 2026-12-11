@@ -76,20 +76,20 @@ export function SummarizeWrittenText({ question }: { question: Question }) {
           onChange={(e) => setAnswer(e.target.value)}
           disabled={submitted}
           rows={keyboardUp ? 4 : 6}
-          className="w-full border border-gray-200 rounded-xl p-3 text-[15px] text-gray-800 resize-none focus:outline-none focus:border-brand-yellow transition-colors placeholder-gray-300 disabled:bg-gray-50"
+          className="w-full border border-gray-200 rounded-lg p-3 text-[15px] text-gray-800 resize-none focus:outline-none focus:border-brand-yellow transition-colors placeholder-gray-300 disabled:bg-gray-50"
           placeholder="Viết một câu tóm tắt đoạn văn..."
         />
 
         {/* Sticky toolbar */}
         <div
           className={clsx(
-            "sticky bottom-0 bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl px-4 py-2.5 flex items-center justify-between shadow-lg mt-1",
-            keyboardUp && "border-brand-gold/30 shadow-2xl"
+            "sticky bottom-0 bg-white/95 border border-gray-200 rounded-lg px-4 py-2.5 flex items-center justify-between mt-1",
+            keyboardUp && "border-brand-gold/30 "
           )}
         >
           <div className="flex items-center gap-3">
             <div className="text-center">
-              <p className={clsx("font-display font-black text-base leading-none", wordColor)}>{wordCount}</p>
+              <p className={clsx("font-display font-semibold text-base leading-none", wordColor)}>{wordCount}</p>
               <p className="text-[9px] text-gray-400 mt-0.5">/ {MAX_WORDS} từ</p>
             </div>
             {wordWarn && (
@@ -114,9 +114,9 @@ export function SummarizeWrittenText({ question }: { question: Question }) {
               onClick={() => submitMutation.mutate()}
               disabled={!wordOk || submitted || submitMutation.isPending}
               className={clsx(
-                "px-4 py-2 rounded-xl text-sm font-bold transition-all active:scale-[0.97]",
+                "px-4 py-2 rounded-lg text-sm font-bold transition-all active:scale-[0.97]",
                 wordOk && !submitted
-                  ? "bg-brand-gold text-white shadow-gold-sm"
+                  ? "bg-brand-gold text-white "
                   : "bg-gray-100 text-gray-400 cursor-not-allowed"
               )}
             >
@@ -130,7 +130,7 @@ export function SummarizeWrittenText({ question }: { question: Question }) {
 
       {/* Tips / Gợi ý từ khóa */}
       {question.tips && (
-        <details className="group bg-amber-50/70 border border-amber-200/80 rounded-xl overflow-hidden transition-all">
+        <details className="group bg-amber-50/70 border border-amber-200/80 rounded-lg overflow-hidden transition-all">
           <summary className="px-4 py-2.5 flex items-center justify-between cursor-pointer list-none select-none hover:bg-amber-100/50">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-800">
               <Lightbulb className="w-4 h-4 text-amber-600" />
@@ -145,8 +145,8 @@ export function SummarizeWrittenText({ question }: { question: Question }) {
       )}
 
       {submitted && question.suggestedAnswer && (
-        <div className="bg-green-50 border border-green-100 rounded-xl px-4 py-3">
-          <p className="text-[10px] font-black uppercase tracking-widest text-green-600 mb-1.5 flex items-center gap-1">
+        <div className="bg-green-50 border border-green-100 rounded-lg px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-green-600 mb-1.5 flex items-center gap-1">
             <Lightbulb className="w-3 h-3" />
             <span>Sample Answer</span>
           </p>
@@ -155,7 +155,7 @@ export function SummarizeWrittenText({ question }: { question: Question }) {
       )}
 
       {result?.status === "ERROR" && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-100 text-center">
+        <div className="p-4 rounded-lg bg-red-50 border border-red-100 text-center">
           <div className="flex items-center justify-center gap-1.5 text-red-600 font-bold mb-1">
             <AlertCircle className="w-4 h-4" />
             <span>Chấm điểm thất bại</span>

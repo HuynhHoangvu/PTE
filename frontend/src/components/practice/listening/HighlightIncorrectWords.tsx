@@ -47,14 +47,14 @@ export function HighlightIncorrectWords({ question }: { question: Question }) {
 
   return (
     <PracticeContentFrame stepHint="Nghe audio → Chạm các từ sai trong bản ghi">
-      <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-2 sm:p-3">
+      <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-2 sm:p-3">
         <AudioPlayer
           src={question.audioUrl}
           countdownSeconds={5}
           showSpeedControl
         />
       </div>
-      <div className="text-[14px] sm:text-sm leading-relaxed sm:leading-[2] text-gray-800 bg-gray-50 rounded-xl p-3 sm:p-4 border border-gray-200 select-none max-h-[50vh] sm:max-h-none overflow-y-auto">
+      <div className="text-[14px] sm:text-sm leading-relaxed sm:leading-[2] text-gray-800 bg-gray-50 rounded-lg p-3 sm:p-4 border border-gray-200 select-none max-h-[50vh] sm:max-h-none overflow-y-auto">
         {words.map((word, idx) => {
           if (!word.trim()) return <span key={idx}>{word}</span>;
           const isH = highlighted.has(idx);
@@ -102,7 +102,7 @@ export function HighlightIncorrectWords({ question }: { question: Question }) {
         </Button>
       </div>
       {result?.status === "SCORED" && (
-        <div className="bg-gray-50 rounded-xl p-3">
+        <div className="bg-gray-50 rounded-lg p-3">
           <p className="text-sm font-bold text-brand-orange">{result.feedback}</p>
         </div>
       )}

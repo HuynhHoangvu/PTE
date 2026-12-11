@@ -1,4 +1,5 @@
 import React from 'react';
+import { isAxiosError } from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { clsx } from 'clsx';
@@ -55,11 +56,8 @@ export function MockTestPage() {
   return (
     <MainLayout>
       <div className="min-h-screen bg-brand-cream">
-        <div className="bg-white border-b border-gray-100 px-8 h-14 flex items-center justify-between sticky top-0 z-30">
-          <h1 className="font-display font-black text-lg">{t('mockTest.title')}</h1>
-        </div>
-
-        <div className="px-6 sm:px-8 py-6 max-w-7xl mx-auto w-full">
+        <div className="notebook-page">
+          <h1 className="notebook-title mb-5">{t('mockTest.title')}</h1>
           {/* Tabs */}
           <div className="flex items-center gap-1 border-b border-gray-200 mb-6">
             {(['library', 'history'] as const).map((tKey) => (
@@ -81,13 +79,9 @@ export function MockTestPage() {
                 const status = getStatus(mt.id);
                 const score = getScore(mt.id);
                 return (
-                  <div key={mt.id}
-                    className="flex items-center gap-4 px-5 py-4 border-b border-gray-50 hover:bg-brand-yellow-soft/40 cursor-pointer transition-colors"
+                  <button type="button" key={mt.id}
+                    className="notebook-row border-b border-gray-200 last:border-b-0"
                     onClick={() => navigate(`/mock-test/${mt.id}`)}>
-                    <div className="w-14 h-14 bg-brand-yellow-light rounded-xl flex flex-col items-center justify-center flex-shrink-0 border-2 border-brand-yellow/30">
-                      <span className="text-[7px] font-black text-brand-yellow-deep uppercase tracking-wide">Mock Test</span>
-                      <span className="font-display font-black text-lg text-brand-black leading-none">#{mt.code?.replace(/\D/g,'').slice(-2)}</span>
-                    </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-gray-900 mb-0.5">{mt.title}</p>
                       <p className="text-xs text-gray-400 mb-1.5">{mt.description}</p>
@@ -98,8 +92,8 @@ export function MockTestPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      {score && <span className="font-display font-black text-brand-orange">{score}/90</span>}
-                      <span className={clsx('text-[10px] font-black px-2.5 py-1 rounded-lg flex items-center gap-1',
+                      {score && <span className="font-display font-semibold text-brand-orange">{score}/90</span>}
+                      <span className={clsx('text-[10px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1',
                         status === 'done' ? 'bg-green-100 text-green-700' :
                         status === 'progress' ? 'bg-orange-100 text-brand-orange-deep' : 'bg-gray-100 text-gray-400'
                       )}>
@@ -107,16 +101,16 @@ export function MockTestPage() {
                          status === 'progress' ? <><Clock size={11} /> {t('common.inProgress')}</> :
                          t('common.notStarted')}
                       </span>
-                      <button className="text-sm font-bold text-brand-orange hover:underline whitespace-nowrap">
-                        {status === 'done' ? `${t('common.review')} →` : status === 'progress' ? `${t('common.continue')} →` : `${t('common.start')} →`}
-                      </button>
+                      <span className="text-sm text-brand-gold">
+                        {status === 'progress' ? t('common.continue') : t('common.start')} →
+                      </span>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
               {(!tests || tests.length === 0) && (
                 <div className="py-16 text-center text-gray-400">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-400">
+                  <div className="w-12 h-12 mx-auto mb-3 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
                     <ClipboardList size={24} />
                   </div>
                   <p className="font-semibold text-gray-600">Chưa có mock test nào</p>
@@ -138,7 +132,7 @@ export function MockTestPage() {
                     h.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
                   )}>{h.status}</span>
                   {h.totalScore != null && (
-                    <span className="font-display font-black text-brand-orange">
+                    <span className="font-display font-semibold text-brand-orange">
                       AI: {Math.round(h.totalScore)}
                     </span>
                   )}
@@ -146,7 +140,7 @@ export function MockTestPage() {
               ))}
               {(!history || history.length === 0) && (
                 <div className="py-16 text-center text-gray-400">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-400">
+                  <div className="w-12 h-12 mx-auto mb-3 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
                     <BarChart3 size={24} />
                   </div>
                   <p className="font-semibold text-gray-600">Chưa có lịch sử thi</p>
@@ -174,6 +168,15 @@ export function MockTestExamPage() {
   const [started, setStarted] = React.useState(false);
   const [showExitConfirm, setShowExitConfirm] = React.useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = React.useState(false);
+  const [exitError, setExitError] = React.useState(false);
+  const progress = React.useRef({ answers, currentQuestionIndex: currentIdx, timeRemainingSeconds: timeLeft });
+  const autosaving = React.useRef<Promise<unknown> | null>(null);
+  const submitting = React.useRef(false);
+  const expired = React.useRef(false);
+
+  React.useEffect(() => {
+    progress.current = { answers, currentQuestionIndex: currentIdx, timeRemainingSeconds: timeLeft };
+  }, [answers, currentIdx, timeLeft]);
 
   const startMutation = useMutation({
     mutationFn: () => mockTestApi.startAttempt(id!),
@@ -181,7 +184,7 @@ export function MockTestExamPage() {
       setAttemptData(data.attempt);
       setMockTestData(data.mockTest);
       setQuestions(data.questions || []);
-      setTimeLeft(data.attempt.timeRemainingSeconds || (data.mockTest?.durationMinutes || 180) * 60);
+      setTimeLeft(data.attempt.timeRemainingSeconds ?? (data.mockTest?.durationMinutes || 180) * 60);
       setCurrentIdx(data.attempt.currentQuestionIndex || 0);
       setAnswers(data.attempt.answers || {});
       setStarted(true);
@@ -189,32 +192,59 @@ export function MockTestExamPage() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: () => mockTestApi.submitAttempt(attemptData.id),
-    onSuccess: (data) => navigate(`/mock-test/result/${attemptData?.id || data?.attemptId || ''}`),
+    mutationFn: async () => {
+      await autosaving.current;
+      return mockTestApi.submitAttempt(attemptData.id, progress.current);
+    },
+    onSuccess: (data) => navigate(`/mock-test/result/${data.attemptId}`),
+    onError: () => { submitting.current = false; },
   });
 
-  // Timer
+  function submitExam() {
+    if (!started || submitting.current) return;
+    submitting.current = true;
+    setShowSubmitConfirm(false);
+    submitMutation.mutate();
+  }
+
+  async function exitExam() {
+    setExitError(false);
+    try {
+      await autosaving.current;
+      await mockTestApi.saveProgress(attemptData.id, progress.current);
+      navigate('/mock-test');
+    } catch {
+      setShowExitConfirm(false);
+      setExitError(true);
+    }
+  }
+
   React.useEffect(() => {
-    if (!started || timeLeft <= 0) return;
-    const t = setInterval(() => {
-      setTimeLeft((p) => {
-        if (p <= 1) { clearInterval(t); submitMutation.mutate(); return 0; }
-        return p - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
+    if (!started) return;
+    const timer = setInterval(() => setTimeLeft((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => clearInterval(timer);
   }, [started]);
 
-  // Auto-save every 30s
+  React.useEffect(() => {
+    if (started && timeLeft === 0 && !expired.current) {
+      expired.current = true;
+      submitExam();
+    }
+  }, [started, timeLeft]);
+
   React.useEffect(() => {
     if (!started || !attemptData) return;
-    const t = setInterval(() => {
-      mockTestApi.saveProgress(attemptData.id, {
-        answers, currentQuestionIndex: currentIdx, timeRemainingSeconds: timeLeft,
-      });
+    const timer = setInterval(() => {
+      if (submitting.current || autosaving.current) return;
+      autosaving.current = mockTestApi.saveProgress(attemptData.id, progress.current)
+        .catch(() => undefined)
+        .finally(() => { autosaving.current = null; });
     }, 30000);
-    return () => clearInterval(t);
-  }, [started, answers, currentIdx, timeLeft]);
+    return () => clearInterval(timer);
+  }, [started, attemptData]);
+
+  const speakingPending = isAxiosError(submitMutation.error) &&
+    submitMutation.error.response?.data?.code === 'MOCK_SPEAKING_SCORING';
 
   const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
@@ -247,11 +277,9 @@ export function MockTestExamPage() {
   if (!started) {
     return (
       <div className="min-h-screen bg-brand-cream flex items-center justify-center">
-        <div className="card p-10 max-w-md w-full text-center">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-50 text-brand-gold-bright flex items-center justify-center">
-            <Target size={28} />
-          </div>
-          <h1 className="font-display font-black text-2xl mb-2">Sẵn sàng thi thử?</h1>
+        <div className="study-hero mx-4 w-full max-w-md p-6 text-center sm:p-10">
+          <img src="/kangaroo/mock-test.svg" width="72" height="72" alt="" className="mx-auto mb-4" />
+          <h1 className="font-display font-semibold text-2xl mb-2">Sẵn sàng thi thử?</h1>
           <p className="text-sm text-gray-500 mb-6">Bài thi gồm Speaking, Writing, Reading và Listening. Thời gian: 3 giờ.</p>
           <Button variant="yellow" onClick={() => startMutation.mutate()} loading={startMutation.isPending} className="w-full py-3 text-base flex items-center justify-center gap-2">
             <span>Bắt đầu thi</span>
@@ -270,7 +298,7 @@ export function MockTestExamPage() {
         <BrandLogo theme="light" size="sm" />
         <div className="flex items-center gap-2 sm:gap-3">
           <span className="text-sm text-gray-500 hidden sm:inline">Time remaining</span>
-          <span className={clsx('font-display font-black text-xl sm:text-2xl tabular-nums', timeLeft < 600 ? 'text-red-500' : 'text-brand-black')}>
+          <span className={clsx('font-display font-semibold text-xl sm:text-2xl tabular-nums', timeLeft < 600 ? 'text-red-500' : 'text-brand-black')}>
             {fmt(timeLeft)}
           </span>
         </div>
@@ -286,7 +314,7 @@ export function MockTestExamPage() {
             {/* Question Header */}
             <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 sm:w-11 sm:h-11 bg-amber-50 text-amber-700 rounded-xl flex items-center justify-center shrink-0 border border-amber-200">
+                <div className="w-10 h-10 sm:w-11 sm:h-11 bg-amber-50 text-amber-700 rounded-lg flex items-center justify-center shrink-0 border border-amber-200">
                   <GraduationCap size={22} />
                 </div>
                 <div className="min-w-0">
@@ -335,8 +363,17 @@ export function MockTestExamPage() {
             </div>
           ))}
         </div>
+        {(submitMutation.isError || exitError) && (
+          <div role="alert" className="w-full text-sm text-red-700">
+            {exitError && 'Chưa lưu được tiến trình. Bạn có thể thử thoát lại.'}
+            {submitMutation.isError && (speakingPending
+              ? 'Bài Speaking đang được chấm. Vui lòng thử nộp lại sau.'
+              : 'Chưa nộp được bài. Đáp án vẫn ở trên màn hình.')}
+            {submitMutation.isError && <button type="button" onClick={submitExam} className="ml-2 font-semibold underline">Thử nộp lại</button>}
+          </div>
+        )}
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" disabled={currentIdx === 0} onClick={() => setCurrentIdx((p) => p - 1)}>← Prev</Button>
+          <Button variant="ghost" size="sm" disabled={currentIdx === 0 || submitMutation.isPending} onClick={() => setCurrentIdx((p) => p - 1)}>← Prev</Button>
           {currentIdx < questions.length - 1 ? (
             <Button variant="yellow" size="sm" onClick={goNext}>Next →</Button>
           ) : (
@@ -350,9 +387,9 @@ export function MockTestExamPage() {
       <ConfirmModal
         isOpen={showExitConfirm}
         title="Thoát bài thi?"
-        message="Tiến trình làm bài đã được lưu, bạn có thể quay lại tiếp tục sau."
+        message="Tiến trình sẽ được lưu để bạn tiếp tục sau."
         confirmLabel="Thoát"
-        onConfirm={() => navigate('/mock-test')}
+        onConfirm={exitExam}
         onCancel={() => setShowExitConfirm(false)}
       />
       <ConfirmModal
@@ -361,7 +398,7 @@ export function MockTestExamPage() {
         message="Sau khi nộp, bạn sẽ không thể chỉnh sửa câu trả lời nữa."
         confirmLabel="Nộp bài"
         danger={false}
-        onConfirm={() => { setShowSubmitConfirm(false); submitMutation.mutate(); }}
+        onConfirm={submitExam}
         onCancel={() => setShowSubmitConfirm(false)}
       />
     </div>
@@ -561,7 +598,7 @@ function ExamQuestionBody({ question, currentAnswer, onChange, goNext }: {
 
   return (
     <div className="p-8 text-center text-gray-400">
-      <div className="w-12 h-12 mx-auto mb-2 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400">
+      <div className="w-12 h-12 mx-auto mb-2 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
         <Wrench size={22} />
       </div>
       <p className="text-sm font-medium text-gray-600">{type} - Đang hoàn thiện</p>
@@ -628,7 +665,7 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
       {isReadAloud && question.content && (
-        <div className="bg-gray-50 rounded-xl p-4 sm:p-5 border border-gray-200">
+        <div className="bg-gray-50 rounded-lg p-4 sm:p-5 border border-gray-200">
           <p className="text-[15px] sm:text-base leading-relaxed text-gray-800">{question.content}</p>
         </div>
       )}
@@ -636,7 +673,7 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
       {isDescribeImage && (
         question.imageUrl ? (
           <div
-            className="rounded-2xl border border-gray-200 bg-gradient-to-b from-gray-50 to-white p-2 sm:p-4 flex items-center justify-center
+            className="rounded-lg border border-gray-200 bg-white p-2 sm:p-4 flex items-center justify-center
                        min-h-[min(52vh,520px)] max-h-[min(78vh,900px)] w-full"
           >
             <img
@@ -646,7 +683,7 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
             />
           </div>
         ) : (
-          <div className="min-h-[12rem] bg-gray-100 rounded-xl flex items-center justify-center text-gray-500 text-base">
+          <div className="min-h-[12rem] bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 text-base">
             Image not available
           </div>
         )
@@ -655,13 +692,13 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
       {hasAudio && <AudioPlayer src={question.audioUrl} countdownSeconds={5} showSpeedControl />}
 
       {!isReadAloud && !isDescribeImage && !hasAudio && hideTranscriptAsReading && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-5 sm:px-6 text-center space-y-2">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-5 sm:px-6 text-center space-y-2">
           <p className="text-sm sm:text-base font-bold text-amber-900">Chưa có bản ghi âm cho câu này</p>
         </div>
       )}
 
       {!isReadAloud && !isDescribeImage && !hasAudio && question.content && !hideTranscriptAsReading && (
-        <div className="bg-gray-50 rounded-xl p-4 sm:p-5 border border-gray-200">
+        <div className="bg-gray-50 rounded-lg p-4 sm:p-5 border border-gray-200">
           <p className="text-[15px] sm:text-base text-gray-800 leading-relaxed">{question.content}</p>
         </div>
       )}
@@ -670,7 +707,7 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
       {showMic ? (
         <div className="flex flex-col items-center gap-4 py-2 sm:py-4">
           {state === 'recording' && (
-            <div className="bg-gray-50 rounded-xl border border-gray-200 py-5 px-6 sm:px-10 flex flex-col items-center w-full max-w-3xl">
+            <div className="bg-gray-50 rounded-lg border border-gray-200 py-5 px-6 sm:px-10 flex flex-col items-center w-full max-w-3xl">
               <Waveform active />
               <span className="text-sm text-gray-500 mt-2">{fmt(elapsed)} / {fmt(question.responseTime || 40)}</span>
             </div>
@@ -678,14 +715,14 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
           <div className="flex items-center gap-5">
             {state === 'idle' && (
               <button onClick={startRecording}
-                className="w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] rounded-full bg-brand-yellow hover:bg-brand-yellow-deep flex items-center justify-center shadow-lg transition-transform hover:scale-105"
+                className="w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] rounded-full bg-brand-yellow hover:bg-brand-yellow-deep flex items-center justify-center transition-transform hover:scale-105"
                 title="Bắt đầu ghi âm">
                 <Mic size={28} className="text-brand-black" />
               </button>
             )}
             {state === 'recording' && (
               <button onClick={stopRecording}
-                className="w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] rounded-full bg-white border-2 border-red-500 flex items-center justify-center shadow-lg transition-transform hover:scale-105"
+                className="w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] rounded-full bg-white border-2 border-red-500 flex items-center justify-center transition-transform hover:scale-105"
                 title="Dừng ghi âm">
                 <Square size={22} className="text-red-500 fill-red-500" />
               </button>
@@ -746,7 +783,7 @@ function ExamMCQ({ question, multiple, value, onChange, withAudio }: {
         <AudioPlayer src={question.audioUrl} countdownSeconds={5} showSpeedControl />
       )}
       {question.content && (
-        <div className="bg-gray-50 rounded-xl p-4 sm:p-5 border border-gray-200 max-h-60 sm:max-h-72 lg:max-h-80 overflow-y-auto">
+        <div className="bg-gray-50 rounded-lg p-4 sm:p-5 border border-gray-200 max-h-60 sm:max-h-72 lg:max-h-80 overflow-y-auto">
           <p className="text-[15px] sm:text-base leading-relaxed text-gray-800">{question.content}</p>
         </div>
       )}
@@ -759,7 +796,7 @@ function ExamMCQ({ question, multiple, value, onChange, withAudio }: {
               key={opt.label}
               onClick={() => toggle(opt.label)}
               className={clsx(
-                'flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border-2 cursor-pointer transition-all',
+                'flex items-start gap-3 p-3.5 sm:p-4 rounded-lg border-2 cursor-pointer transition-all',
                 isSelected ? 'border-brand-yellow bg-brand-yellow-soft' : 'border-gray-200 bg-white hover:border-brand-yellow hover:bg-brand-yellow-soft/50'
               )}
             >
@@ -768,7 +805,7 @@ function ExamMCQ({ question, multiple, value, onChange, withAudio }: {
                 : <div className={clsx('w-5 h-5 rounded-full border-2 mt-0.5 flex-shrink-0', isSelected ? 'border-brand-yellow' : 'border-gray-300')}>{isSelected && <div className="w-2.5 h-2.5 rounded-full bg-brand-yellow m-auto mt-0.5" />}</div>
               }
               <div className="flex gap-2 flex-1 min-w-0">
-                <span className="text-sm font-black text-gray-400 mt-0.5 shrink-0">{opt.label}</span>
+                <span className="text-sm font-semibold text-gray-400 mt-0.5 shrink-0">{opt.label}</span>
                 <span className="text-[15px] sm:text-base text-gray-800 leading-snug">{opt.text}</span>
               </div>
             </label>
@@ -800,7 +837,7 @@ function ExamTextAnswer({ question, value, onChange, placeholder, rows = 5, minW
         <AudioPlayer src={question.audioUrl} countdownSeconds={7} showSpeedControl />
       )}
       {question.content && (
-        <div className="bg-gray-50 rounded-xl p-4 sm:p-5 border border-gray-200 max-h-60 sm:max-h-72 lg:max-h-80 overflow-y-auto">
+        <div className="bg-gray-50 rounded-lg p-4 sm:p-5 border border-gray-200 max-h-60 sm:max-h-72 lg:max-h-80 overflow-y-auto">
           <p className="text-[15px] sm:text-base leading-relaxed text-gray-800">{question.content}</p>
         </div>
       )}
@@ -808,7 +845,7 @@ function ExamTextAnswer({ question, value, onChange, placeholder, rows = 5, minW
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
-        className="w-full border border-gray-200 rounded-xl p-4 sm:p-5 text-[15px] sm:text-base text-gray-800 resize-none focus:outline-none focus:border-brand-yellow transition-colors placeholder-gray-300 min-h-[8rem]"
+        className="w-full border border-gray-200 rounded-lg p-4 sm:p-5 text-[15px] sm:text-base text-gray-800 resize-none focus:outline-none focus:border-brand-yellow transition-colors placeholder-gray-300 min-h-[8rem]"
         placeholder={placeholder}
       />
       <div className="flex justify-between items-center">
@@ -850,11 +887,11 @@ function ExamReorder({ question, value, onChange }: {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <div>
           <p className="text-sm font-bold text-gray-500 mb-2 uppercase tracking-wide">Source</p>
-          <div className="space-y-2 min-h-36 border-2 border-dashed border-gray-200 rounded-xl p-2 sm:p-3">
+          <div className="space-y-2 min-h-36 border-2 border-dashed border-gray-200 rounded-lg p-2 sm:p-3">
             {sourceParagraphs.map((item) => (
               <div key={item.label} onClick={() => moveToTarget(item)}
                 className="flex gap-2 bg-white border border-gray-200 rounded-lg p-3 sm:p-3.5 cursor-pointer hover:border-brand-yellow hover:bg-brand-yellow-soft transition-all">
-                <span className="text-sm font-black text-gray-400 mt-0.5 flex-shrink-0">{item.label}</span>
+                <span className="text-sm font-semibold text-gray-400 mt-0.5 flex-shrink-0">{item.label}</span>
                 <span className="text-gray-800 text-[15px] sm:text-base leading-relaxed">{item.text}</span>
               </div>
             ))}
@@ -862,14 +899,14 @@ function ExamReorder({ question, value, onChange }: {
         </div>
         <div>
           <p className="text-sm font-bold text-gray-500 mb-2 uppercase tracking-wide">Your answer</p>
-          <div className="space-y-2 min-h-36 border-2 border-dashed border-brand-yellow/40 rounded-xl p-2 sm:p-3 bg-brand-yellow-soft/30">
+          <div className="space-y-2 min-h-36 border-2 border-dashed border-brand-yellow/40 rounded-lg p-2 sm:p-3 bg-brand-yellow-soft/30">
             {targetParagraphs.length === 0 && (
               <div className="flex items-center justify-center h-32 text-gray-400 text-base">+ Click to add</div>
             )}
             {targetParagraphs.map((item, idx) => (
               <div key={item.label} onClick={() => moveToSource(item)}
                 className="flex gap-2 bg-white border border-brand-yellow rounded-lg p-3 sm:p-3.5 cursor-pointer hover:bg-brand-yellow-light transition-all">
-                <span className="text-sm font-black text-brand-orange mt-0.5 flex-shrink-0">{idx + 1}.</span>
+                <span className="text-sm font-semibold text-brand-orange mt-0.5 flex-shrink-0">{idx + 1}.</span>
                 <span className="text-gray-800 text-[15px] sm:text-base leading-relaxed">{item.text}</span>
               </div>
             ))}
@@ -920,7 +957,7 @@ function ExamFIB({ question, value, onChange }: {
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+      <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
         {available.map((w, wi) => (
           <button
             key={`${w}-${wi}`}
@@ -983,7 +1020,7 @@ function ExamHighlightWords({ question, value, onChange }: {
   return (
     <div className="px-5 py-5 space-y-4">
       <AudioPlayer src={question.audioUrl} countdownSeconds={5} showSpeedControl />
-      <div className="text-sm leading-[2] text-gray-800 bg-gray-50 rounded-xl p-4 border border-gray-200 select-none">
+      <div className="text-sm leading-[2] text-gray-800 bg-gray-50 rounded-lg p-4 border border-gray-200 select-none">
         {words.map((word, idx) => {
           if (!word.trim()) return <span key={idx}>{word}</span>;
           const isH = value.includes(idx);

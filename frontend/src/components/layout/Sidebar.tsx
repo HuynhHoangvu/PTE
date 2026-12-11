@@ -1,379 +1,103 @@
-import React, { useRef, useEffect } from "react";
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState, type ElementType, type ReactNode } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard,
-  Mic2, PenLine, BookOpen, Headphones,
-  ClipboardList, Crown, Settings2, Bookmark,
-  LogOut, Globe, UserCircle2, Menu,
+  LayoutDashboard, BarChart3, UserCircle2, Mic2, PenLine, BookOpen, Headphones,
+  ClipboardList, Settings2, Bookmark, LogOut, Menu, X,
 } from "lucide-react";
+import { clsx } from "clsx";
 import { useAuthStore } from "../../stores/authStore";
 import { useTranslation } from "../../stores/languageStore";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
-import { LUX } from "../../theme/luxuryPalette";
-import { clsx } from "clsx";
 import { BrandLogo } from "../common/BrandLogo";
 
-// ── Luxury palette aliases ───────────────────────────────────────────────────
-const ACCENT = LUX.goldBright;
-const GOLD   = LUX.gold;
-const GOLD_B = LUX.goldBright;
-const NAV_ON = LUX.goldPale;
-const NAV_OFF = "rgba(212,212,212,0.85)";
+type NavigationItem = { label: string; icon: ElementType; to: string };
 
-// ── Nav item ──────────────────────────────────────────────────────────────────
-function NavItem({
-  icon: Icon, label, to, onNavClick,
-}: {
-  icon: React.ElementType;
-  label: string;
-  to: string;
-  onNavClick?: () => void;
-}) {
+function NavigationLink({ label, icon: Icon, to }: NavigationItem) {
   return (
-    <NavLink to={to} onClick={onNavClick}>
-      {({ isActive }) => (
-        <div
-          className="relative flex items-center gap-3 px-3 py-2.5 rounded-xl
-                     cursor-pointer transition-all duration-150 select-none"
-          style={
-            isActive
-              ? {
-                  background: `linear-gradient(90deg, rgba(253,213,47,0.14) 0%, rgba(253,213,47,0.04) 100%)`,
-                  borderLeft: `3px solid ${ACCENT}`,
-                  paddingLeft: "10px",
-                }
-              : { borderLeft: "3px solid transparent" }
-          }
-        >
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-all"
-            style={
-              isActive
-                ? { background: `linear-gradient(135deg, ${GOLD}, ${GOLD_B})`, boxShadow: `0 2px 10px rgba(228,168,8,0.5)` }
-                : { background: "rgba(255,255,255,0.08)" }
-            }
-          >
-            <Icon
-              size={14}
-              strokeWidth={isActive ? 2.5 : 2}
-              color={isActive ? "#FFFFFF" : NAV_OFF}
-            />
-          </div>
-
-          <span
-            className="text-[13px] font-semibold flex-1 transition-colors"
-            style={{ color: isActive ? NAV_ON : NAV_OFF }}
-          >
-            {label}
-          </span>
-
-          {isActive && (
-            <div className="w-1.5 h-1.5 rounded-full" style={{ background: ACCENT }} />
-          )}
-        </div>
-      )}
+    <NavLink to={to} className={({ isActive }) => clsx("notebook-nav-link", isActive && "notebook-nav-active")}>
+      <Icon size={17} aria-hidden="true" />
+      {label}
     </NavLink>
   );
 }
 
-// ── Section label ─────────────────────────────────────────────────────────────
-function SectionLabel({ children }: { children: string }) {
-  return (
-    <div className="flex items-center gap-2 px-3 py-1.5 mb-0.5 mt-1">
-      <span
-        className="text-[10px] font-black uppercase tracking-widest"
-        style={{ color: "rgba(253,213,47,0.55)" }}
-      >
-        {children}
-      </span>
-      <div className="h-px flex-1" style={{ background: "rgba(253,213,47,0.2)" }} />
-    </div>
-  );
-}
-
-// ── Sidebar ───────────────────────────────────────────────────────────────────
-export function Sidebar({
-  mobileOpen,
-  onClose,
-}: {
-  mobileOpen: boolean;
-  onClose: () => void;
-}) {
+export function MainLayout({ children }: { children: ReactNode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const { t } = useTranslation();
   const { user, logout } = useAuthStore();
-  const { t, language } = useTranslation();
-  const navigate = useNavigate();
-  const location = useLocation();
 
-  const nav = [
-    { label: t("nav.dashboard"), icon: LayoutDashboard, to: "/dashboard" },
-  ];
-  const skillNav = [
-    { label: t("nav.speaking"),  icon: Mic2,       to: "/practice/speaking"  },
-    { label: t("nav.writing"),   icon: PenLine,    to: "/practice/writing"   },
-    { label: t("nav.reading"),   icon: BookOpen,   to: "/practice/reading"   },
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [menuOpen]);
+
+  const skills: NavigationItem[] = [
+    { label: t("nav.speaking"), icon: Mic2, to: "/practice/speaking" },
+    { label: t("nav.writing"), icon: PenLine, to: "/practice/writing" },
+    { label: t("nav.reading"), icon: BookOpen, to: "/practice/reading" },
     { label: t("nav.listening"), icon: Headphones, to: "/practice/listening" },
   ];
-  const savedNav = [{ label: t("nav.bookmarks"), icon: Bookmark, to: "/bookmarks" }];
-  const bottomNav = [
-    { label: t("nav.mockTest"),  icon: ClipboardList, to: "/mock-test" },
-    { label: t("nav.admin"),     icon: Settings2,     to: "/admin"     },
-  ];
-
-  // Close drawer whenever the route changes (on mobile)
-  useEffect(() => {
-    onClose();
-  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const initials =
-    user?.fullName
-      ?.split(" ")
-      .map((n) => n[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "FA";
 
   return (
-    <>
-      {/* Mobile backdrop */}
-      <div
-        className={clsx(
-          "fixed inset-0 bg-black/50 z-[39] lg:hidden",
-          "transition-opacity duration-300",
-          mobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
-        )}
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Sidebar panel */}
+    <div className="study-shell">
+      {menuOpen && <button type="button" className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMenuOpen(false)} aria-label={t("common.close")} />}
       <aside
+        id="notebook-navigation"
         className={clsx(
-          "fixed left-0 top-0 bottom-0 w-[230px] flex flex-col z-40",
-          "transition-transform duration-300 ease-in-out",
-          mobileOpen ? "translate-x-0" : "-translate-x-full",
-          "lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 w-56 flex-col border-r border-green-100 bg-white lg:flex",
+          menuOpen ? "flex" : "hidden",
         )}
-        style={{
-          background: `linear-gradient(180deg, ${LUX.charcoal} 0%, ${LUX.charcoalDeep} 100%)`,
-          borderRight: "1px solid rgba(253,213,47,0.22)",
-        }}
-        aria-label="Sidebar navigation"
       >
-        {/* ── Logo ─────────────────────────────────────────────────── */}
-        <div
-          className="flex items-center justify-center px-4 py-4"
-          style={{ borderBottom: "1px solid rgba(253,213,47,0.15)" }}
-        >
-          <BrandLogo theme="dark" size="md" showSubtitle />
+        <div className="flex h-[72px] items-center justify-between border-b border-gray-200 px-4">
+          <Link to="/dashboard"><BrandLogo theme="light" size="md" /></Link>
+          <button type="button" onClick={() => setMenuOpen(false)} className="p-2 text-gray-500 lg:hidden" aria-label={t("common.close")}><X size={18} /></button>
         </div>
-
-        {/* ── Navigation ───────────────────────────────────────────── */}
-        <div className="flex-1 overflow-y-auto px-2.5 py-4 space-y-0.5">
-          <SectionLabel>{t("nav.mainSection")}</SectionLabel>
-          {nav.map((n) => (
-            <NavItem key={n.to} {...n} onNavClick={onClose} />
-          ))}
-
-          <div className="my-3" />
-
-          <SectionLabel>{t("nav.questionBankSection")}</SectionLabel>
-          {skillNav.map((n) => (
-            <NavItem key={n.to} {...n} onNavClick={onClose} />
-          ))}
-
-          <div className="my-3" />
-
-          <SectionLabel>{t("nav.savedSection")}</SectionLabel>
-          {savedNav.map((n) => (
-            <NavItem key={n.to} {...n} onNavClick={onClose} />
-          ))}
-
-          <div className="my-3" />
-
-          <SectionLabel>{t("nav.testsAdminSection")}</SectionLabel>
-          {bottomNav.map((n) => {
-            if (n.to === "/admin" && user?.role !== "admin" && user?.role !== "teacher") return null;
-            return <NavItem key={n.to} {...n} onNavClick={onClose} />;
-          })}
-        </div>
-
-        {/* ── Language Switcher & User card ────────────────────────── */}
-        <div
-          className="p-2.5 space-y-2"
-          style={{ borderTop: "1px solid rgba(253,213,47,0.15)" }}
-        >
-          <div className="px-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold text-gray-400">{t("common.language")}</span>
-            <LanguageSwitcher variant="pill" theme="dark" />
+        <nav className="flex-1 space-y-5 overflow-y-auto p-3">
+          <div className="space-y-1">
+            <NavigationLink label={t("nav.practice")} icon={LayoutDashboard} to="/dashboard" />
+            <NavigationLink label={t("nav.mockTest")} icon={ClipboardList} to="/mock-test" />
+            <NavigationLink label={t("nav.analytics")} icon={BarChart3} to="/analytics" />
+            <NavigationLink label={t("nav.profile")} icon={UserCircle2} to="/profile" />
+            <NavigationLink label={t("nav.bookmarks")} icon={Bookmark} to="/bookmarks" />
           </div>
-
-          <div
-            className="flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl cursor-pointer
-                       transition-all duration-150 group"
-            style={{ background: "rgba(255,255,255,0.03)" }}
-            onMouseEnter={(e) =>
-              ((e.currentTarget as HTMLDivElement).style.background =
-                "rgba(253,213,47,0.1)")
-            }
-            onMouseLeave={(e) =>
-              ((e.currentTarget as HTMLDivElement).style.background =
-                "rgba(255,255,255,0.03)")
-            }
-            onClick={() => navigate("/profile")}
-          >
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center
-                         text-[11px] font-black text-white flex-shrink-0"
-              style={{
-                background: `linear-gradient(135deg, ${GOLD}, ${GOLD_B})`,
-                boxShadow: `0 2px 10px rgba(228,168,8,0.45)`,
-              }}
-            >
-              {initials}
-            </div>
-
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-bold text-white truncate">
-                {user?.fullName || (language === 'vi' ? "Học viên" : "Student")}
-              </p>
-              <p className="text-[10px] text-gray-400 truncate mt-0.5">
-                {user?.email}
-              </p>
-            </div>
-
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                logout();
-              }}
-              className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg
-                         transition-all duration-150"
-              style={{ color: "#6B7280" }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.color = "#F87171";
-                (e.currentTarget as HTMLButtonElement).style.background = "rgba(248,113,113,0.1)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.color = "#6B7280";
-                (e.currentTarget as HTMLButtonElement).style.background = "transparent";
-              }}
-              title={t("nav.logout")}
-            >
-              <LogOut size={13} />
-            </button>
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-xs font-semibold text-gray-500">{t("nav.questionBankSection")}</p>
+            {skills.map((item) => <NavigationLink key={item.to} {...item} />)}
           </div>
+          {(user?.role === "admin" || user?.role === "teacher") && (
+            <NavigationLink label={t("nav.admin")} icon={Settings2} to="/admin" />
+          )}
+        </nav>
+        <div className="border-t border-gray-200 p-3">
+          <button type="button" onClick={logout} className="notebook-nav-link w-full text-left">
+            <LogOut size={17} />{t("nav.logout")}
+          </button>
         </div>
       </aside>
-    </>
-  );
-}
-
-// ── Top Header ────────────────────────────────────────────────────────────────
-function TopHeader({ onMenuOpen }: { onMenuOpen: () => void }) {
-  const { user, logout } = useAuthStore();
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-
-  const initials =
-    user?.fullName
-      ?.split(" ")
-      .map((n) => n[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "FA";
-
-  return (
-    <header
-      className="fixed top-0 right-0 left-0 lg:left-[230px] h-14 flex items-center
-                 justify-between px-3 lg:px-6 z-30 motion-safe:animate-fade-in-down"
-      style={{
-        background: "rgba(255,255,255,0.88)",
-        backdropFilter: "blur(10px)",
-        borderBottom: "1px solid rgba(228,168,8,0.12)",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-      }}
-    >
-      <div className="flex items-center gap-2">
-        {/* Hamburger — mobile only */}
-        <button
-          onClick={onMenuOpen}
-          className="lg:hidden p-2 rounded-xl hover:bg-gray-100 transition-colors -ml-1"
-          aria-label="Mở menu điều hướng"
-        >
-          <Menu size={20} className="text-gray-600" />
-        </button>
-
-        <span className="text-xs font-medium text-gray-400 hidden lg:inline-flex items-center gap-1.5 tracking-wide">
-          {t("nav.pteAcademicPractice")}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-1 sm:gap-2">
-        <LanguageSwitcher variant="pill" theme="light" className="mr-1 hidden sm:inline-flex" />
-
-        <button
-          onClick={() => navigate("/profile")}
-          className="flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-xl
-                     hover:bg-gray-100 transition-colors"
-        >
-          <div
-            className="w-7 h-7 rounded-full flex items-center justify-center
-                       text-[11px] font-bold text-white"
-            style={{ background: `linear-gradient(135deg, ${GOLD}, ${GOLD_B})` }}
+      <div className="min-w-0 lg:ml-56">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-green-100 bg-white px-4 sm:px-6">
+          <button
+            type="button" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 lg:hidden"
+            onClick={() => setMenuOpen(true)} aria-expanded={menuOpen} aria-controls="notebook-navigation" aria-label={t("nav.mainSection")}
           >
-            {initials}
+            <Menu size={19} /><span>PTE Study</span>
+          </button>
+          <span className="hidden text-sm text-gray-500 lg:inline">{t("nav.pteAcademicPractice")}</span>
+          <div className="flex min-w-0 items-center gap-3">
+            <LanguageSwitcher variant="pill" />
+            <Link to="/profile" className="max-w-36 truncate text-sm font-semibold text-gray-800 hover:text-brand-gold sm:max-w-52">
+              {user?.fullName || t("nav.profile")}
+            </Link>
           </div>
-          <span className="text-sm text-gray-700 font-semibold hidden md:block">
-            {user?.fullName || "Profile"}
-          </span>
-          <UserCircle2 size={13} className="text-gray-400 hidden md:block" />
-        </button>
-
-        <div className="h-5 w-px bg-gray-200 hidden sm:block" />
-
-        <button
-          onClick={() => {
-            logout();
-            navigate("/login");
-          }}
-          className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 text-sm font-semibold
-                     text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-        >
-          <LogOut size={13} />
-          <span className="hidden sm:inline">{t("nav.logout")}</span>
-        </button>
-      </div>
-    </header>
-  );
-}
-
-// ── Main Layout ───────────────────────────────────────────────────────────────
-export function MainLayout({ children }: { children: React.ReactNode }) {
-  const [mobileOpen, setMobileOpen] = React.useState(false);
-
-  // Lock body scroll while mobile drawer is open
-  useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [mobileOpen]);
-
-  return (
-    <div className="flex min-h-screen">
-      <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
-      <div className="flex-1 lg:ml-[230px] min-w-0">
-        <TopHeader onMenuOpen={() => setMobileOpen(true)} />
-        <main
-          className="pt-14 min-h-screen text-[15px] sm:text-base leading-normal antialiased"
-          style={{
-            background: "linear-gradient(175deg, #fffdf8 0%, #fefce8 50%, #fdf6d9 100%)",
-          }}
-        >
-          {children}
-        </main>
+        </header>
+        <main>{children}</main>
       </div>
     </div>
   );

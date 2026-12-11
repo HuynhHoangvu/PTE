@@ -23,7 +23,7 @@ export function MButton({
     "inline-flex items-center justify-center gap-2 font-bold rounded-2xl transition-all duration-200 motion-safe:active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed select-none";
   const variants = {
     primary:
-      "bg-brand-gold text-white shadow-gold-sm hover:bg-brand-gold-bright",
+      "bg-brand-primary text-white hover:bg-brand-orange",
     secondary:
       "bg-white text-gray-700 border border-gray-200 hover:border-brand-gold/40",
     ghost: "text-brand-gold hover:bg-brand-gold-soft",

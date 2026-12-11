@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useTranslation } from '../../stores/languageStore';
@@ -9,52 +9,15 @@ import { formatAuthError } from '../../utils/authErrors';
 import { GoogleSignIn } from '../../components/auth/GoogleSignIn';
 import { BrandLogo } from '../../components/common/BrandLogo';
 
-// ── Left Hero Panel (Minimalist PTE Study Style) ──────────────────────────────
-function HeroLeftPanel() {
+function AuthArtwork() {
   const { language } = useTranslation();
-
   return (
-    <div
-      className="hidden lg:flex w-1/2 flex-col justify-between p-12 xl:p-16 relative overflow-hidden select-none"
-      style={{
-        background: 'linear-gradient(145deg, #FEE03F 0%, #FDC71A 60%, #F59E0B 100%)',
-      }}
-    >
-      {/* Brand Emblem */}
-      <div className="relative z-10">
-        <BrandLogo theme="yellow" size="md" showSubtitle />
-      </div>
-
-      {/* Center Minimal Typography */}
-      <div className="relative z-10 max-w-lg my-auto py-12">
-        <h1 className="font-display font-black text-4xl xl:text-5xl text-gray-950 leading-[1.18] mb-5 tracking-tight">
-          {language === 'vi' ? (
-            <>
-              Luyện thi PTE
-              <br />
-              <span className="text-gray-900/90">Chấm điểm chuẩn AI.</span>
-            </>
-          ) : (
-            <>
-              PTE Academic
-              <br />
-              <span className="text-gray-900/90">AI-Powered Practice.</span>
-            </>
-          )}
-        </h1>
-        <p className="text-gray-900/80 text-base leading-relaxed max-w-md font-medium">
-          {language === 'vi'
-            ? 'Hệ thống luyện thi thông minh, phản hồi phát âm theo thời gian thực và đề thi bám sát cấu trúc Pearson.'
-            : 'Intelligent exam prep system, real-time speech feedback, and authentic Pearson-standard question bank.'}
-        </p>
-      </div>
-
-      {/* Bottom Footer info */}
-      <div className="relative z-10 flex items-center justify-between text-xs text-gray-900/70 font-semibold pt-4">
-        <span>Official PTE Academic Standard</span>
-        <span>© PTE Study Platform</span>
-      </div>
-    </div>
+    <aside className="study-hero hidden min-h-[30rem] w-full max-w-md flex-col items-center justify-center px-8 py-10 text-center md:flex">
+      <img src="/kangaroo/welcome.webp" width="700" height="700" alt="" className="study-mascot kangaroo-wave w-64" />
+      <p className="mt-3 font-display text-2xl font-extrabold text-brand-ink">
+        {language === 'vi' ? 'Luyện PTE, từng bước một' : 'Learn PTE, one step at a time'}
+      </p>
+    </aside>
   );
 }
 
@@ -63,16 +26,12 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { login, isLoading } = useAuthStore();
   const { t, language } = useTranslation();
-  const [email, setEmail] = useState('');
+  const registeredEmail = (useLocation().state as { registeredEmail?: string } | null)?.registeredEmail;
+  const [email, setEmail] = useState(() => registeredEmail ?? localStorage.getItem('fly_remember_email') ?? '');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
-
-  React.useEffect(() => {
-    const saved = localStorage.getItem('fly_remember_email');
-    if (saved) setEmail(saved);
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,36 +54,33 @@ export function LoginPage() {
       }
       navigate('/dashboard', { replace: true });
     } catch (err: unknown) {
-      setError(formatAuthError(err));
+      setError(formatAuthError(err, language));
     }
   };
 
   return (
-    <div className="min-h-screen flex bg-white">
-      {/* Left Banner */}
-      <HeroLeftPanel />
+    <main className="study-shell flex items-center justify-center gap-6 px-4 py-8 sm:py-12 xl:gap-10">
 
-      {/* Right Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-12 lg:p-16 overflow-y-auto">
-        <div className="max-w-md w-full mx-auto my-auto py-8">
+      <AuthArtwork />
+      <div className="card w-full max-w-md p-5 sm:p-8">
+        <div className="mx-auto w-full">
           {/* Language Switcher on top */}
           <div className="flex justify-end mb-4">
             <LanguageSwitcher variant="pill" />
           </div>
 
-          {/* Mobile brand header (desktop hidden) */}
-          <div className="lg:hidden mb-6 flex justify-center">
+          <div className="mb-6 flex">
             <BrandLogo theme="light" size="md" />
           </div>
 
           {/* Heading */}
           <div className="mb-6">
-            <h2 className="font-display font-black text-2xl sm:text-3xl text-gray-900 tracking-tight">
+            <h1 className="notebook-title">
               {t('auth.login')}
-            </h2>
+            </h1>
             <p className="text-sm text-gray-500 mt-1">
               {t('auth.dontHaveAccount')}{' '}
-              <Link to="/register" className="font-bold text-blue-600 hover:underline">
+              <Link to="/register" className="font-bold text-brand-gold hover:underline">
                 {t('auth.register')}
               </Link>
             </p>
@@ -142,7 +98,7 @@ export function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 autoComplete="username"
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-400/15 transition-all bg-white"
+                className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/15 transition-all bg-white"
               />
             </div>
 
@@ -159,7 +115,7 @@ export function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className="w-full border border-gray-200 rounded-xl px-4 py-3 pr-10 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-400/15 transition-all bg-white"
+                  className="w-full border border-gray-200 rounded-lg px-4 py-3 pr-10 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/15 transition-all bg-white"
                 />
                 <button
                   type="button"
@@ -171,8 +127,13 @@ export function LoginPage() {
               </div>
             </div>
 
+            {registeredEmail && (
+              <p role="status" className="rounded-xl bg-brand-mint px-3 py-2 text-sm text-brand-ink">
+                {language === 'vi' ? 'Đăng ký thành công. Hãy nhập mật khẩu để đăng nhập.' : 'Account created. Enter your password to sign in.'}
+              </p>
+            )}
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-xs font-medium rounded-xl p-3">
+              <div className="bg-red-50 border border-red-200 text-red-600 text-xs font-medium rounded-lg p-3">
                 {error}
               </div>
             )}
@@ -184,7 +145,7 @@ export function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded text-amber-500 accent-amber-400 focus:ring-amber-400"
+                  className="w-4 h-4 rounded text-amber-500 accent-brand-primary focus:ring-brand-primary"
                 />
                 {t('auth.rememberMe')}
               </label>
@@ -198,14 +159,11 @@ export function LoginPage() {
               </button>
             </div>
 
-            {/* Main Yellow CTA Button (PTE Magic Style) */}
+
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3.5 px-4 rounded-xl text-base font-bold text-gray-950 transition-all duration-200 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed shadow-sm hover:brightness-105 flex items-center justify-center gap-2 mt-2"
-              style={{
-                background: '#FDD52F',
-              }}
+              className="btn-yellow mt-2 min-h-11 w-full"
             >
               {isLoading ? (
                 <span className="w-5 h-5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin" />
@@ -229,7 +187,9 @@ export function LoginPage() {
           <div>
             <GoogleSignIn variant="login" onError={setError} />
             <p className="text-[11px] text-gray-400 text-center mt-2.5">
-              Chưa có tài khoản? Hệ thống sẽ tự động tạo tài khoản mới khi bạn đăng nhập bằng Google.
+              {language === 'vi'
+                ? 'Tài khoản mới sẽ được tạo khi bạn tiếp tục với Google.'
+                : 'Continuing with Google creates an account if you don’t already have one.'}
             </p>
           </div>
 
@@ -242,7 +202,7 @@ export function LoginPage() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -285,35 +245,34 @@ export function RegisterPage() {
     }
     try {
       await register(em, form.fullName.trim(), form.password);
-      navigate('/dashboard', { replace: true });
+      navigate('/login', { replace: true, state: { registeredEmail: em } });
     } catch (err: unknown) {
-      setError(formatAuthError(err));
+      setError(formatAuthError(err, language));
     }
   };
 
   return (
-    <div className="min-h-screen flex bg-white">
-      <HeroLeftPanel />
+    <main className="study-shell flex items-center justify-center gap-6 px-4 py-8 sm:py-12 xl:gap-10">
 
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-12 lg:p-16 overflow-y-auto">
-        <div className="max-w-md w-full mx-auto my-auto py-8">
+      <AuthArtwork />
+      <div className="card w-full max-w-md p-5 sm:p-8">
+        <div className="mx-auto w-full">
           {/* Language Switcher on top */}
           <div className="flex justify-end mb-4">
             <LanguageSwitcher variant="pill" />
           </div>
 
-          {/* Mobile brand header (desktop hidden) */}
-          <div className="lg:hidden mb-6 flex justify-center">
+          <div className="mb-6 flex">
             <BrandLogo theme="light" size="md" />
           </div>
 
           <div className="mb-6">
-            <h2 className="font-display font-black text-2xl sm:text-3xl text-gray-900 tracking-tight">
+            <h1 className="notebook-title">
               {t('auth.register')}
-            </h2>
+            </h1>
             <p className="text-sm text-gray-500 mt-1">
               {t('auth.alreadyHaveAccount')}{' '}
-              <Link to="/login" className="font-bold text-blue-600 hover:underline">
+              <Link to="/login" className="font-bold text-brand-gold hover:underline">
                 {t('auth.login')}
               </Link>
             </p>
@@ -329,7 +288,7 @@ export function RegisterPage() {
                 value={form.fullName}
                 onChange={set('fullName')}
                 placeholder="Nguyễn Văn A"
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-400/15 transition-all bg-white"
+                className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/15 transition-all bg-white"
               />
             </div>
 
@@ -342,7 +301,7 @@ export function RegisterPage() {
                 value={form.email}
                 onChange={set('email')}
                 placeholder="name@example.com"
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-400/15 transition-all bg-white"
+                className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/15 transition-all bg-white"
               />
             </div>
 
@@ -356,7 +315,7 @@ export function RegisterPage() {
                   value={form.password}
                   onChange={set('password')}
                   placeholder={language === 'vi' ? 'Ít nhất 6 ký tự' : 'At least 6 characters'}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-3 pr-10 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-400/15 transition-all bg-white"
+                  className="w-full border border-gray-200 rounded-lg px-4 py-3 pr-10 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/15 transition-all bg-white"
                 />
                 <button
                   type="button"
@@ -377,12 +336,12 @@ export function RegisterPage() {
                 value={form.confirm}
                 onChange={set('confirm')}
                 placeholder={language === 'vi' ? 'Nhập lại mật khẩu' : 'Re-enter password'}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-400/15 transition-all bg-white"
+                className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/15 transition-all bg-white"
               />
             </div>
 
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-xs font-medium rounded-xl p-3">
+              <div className="bg-red-50 border border-red-200 text-red-600 text-xs font-medium rounded-lg p-3">
                 {error}
               </div>
             )}
@@ -392,7 +351,7 @@ export function RegisterPage() {
                 type="checkbox"
                 checked={agree}
                 onChange={(e) => setAgree(e.target.checked)}
-                className="w-4 h-4 rounded text-amber-500 accent-amber-400 mt-0.5"
+                className="w-4 h-4 rounded text-amber-500 accent-brand-primary mt-0.5"
               />
               <span>
                 {language === 'vi' ? 'Tôi đồng ý với ' : 'I agree to PTE Study\'s '}
@@ -405,10 +364,7 @@ export function RegisterPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3.5 px-4 rounded-xl text-base font-bold text-gray-950 transition-all duration-200 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed shadow-sm hover:brightness-105 flex items-center justify-center gap-2 mt-2"
-              style={{
-                background: '#FDD52F',
-              }}
+              className="btn-yellow mt-2 min-h-11 w-full"
             >
               {isLoading ? (
                 <span className="w-5 h-5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin" />
@@ -432,6 +388,6 @@ export function RegisterPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

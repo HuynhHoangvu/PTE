@@ -31,7 +31,7 @@ function WordPickerSheet({
       />
       {/* Sheet */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl"
+        className="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl "
         style={{ maxHeight: "60vh" }}
       >
         {/* Handle */}
@@ -53,7 +53,7 @@ function WordPickerSheet({
               <button
                 key={w}
                 onClick={() => { onSelect(w); onClose(); }}
-                className="px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-2xl text-sm font-semibold text-amber-900 active:scale-[0.97] active:bg-amber-100 transition-all"
+                className="px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-lg text-sm font-semibold text-amber-900 active:scale-[0.97] active:bg-amber-100 transition-all"
               >
                 {w}
               </button>
@@ -65,7 +65,7 @@ function WordPickerSheet({
           {hasCurrent && (
             <button
               onClick={() => { onClear(); onClose(); }}
-              className="w-full py-3 mb-4 rounded-2xl border border-red-200 bg-red-50 text-sm font-bold text-red-600 active:scale-[0.97] transition-all flex items-center justify-center gap-1.5"
+              className="w-full py-3 mb-4 rounded-lg border border-red-200 bg-red-50 text-sm font-bold text-red-600 active:scale-[0.97] transition-all flex items-center justify-center gap-1.5"
             >
               <Trash2 className="w-4 h-4" />
               <span>Xóa từ hiện tại</span>
@@ -204,9 +204,9 @@ export function FillInBlanksReading({ question }: { question: Question }) {
           onClick={() => submitMutation.mutate()}
           disabled={filledBlanks === 0 || submitMutation.isPending}
           className={clsx(
-            "w-full py-3.5 rounded-2xl font-bold text-sm transition-all active:scale-[0.97]",
+            "w-full py-3.5 rounded-lg font-bold text-sm transition-all active:scale-[0.97]",
             filledBlanks > 0 && !submitMutation.isPending
-              ? "bg-brand-gold text-white shadow-gold-sm"
+              ? "bg-brand-gold text-white "
               : "bg-gray-100 text-gray-400 cursor-not-allowed"
           )}
         >
@@ -221,8 +221,8 @@ export function FillInBlanksReading({ question }: { question: Question }) {
 
       {/* Correct answers after submit */}
       {submitted && question.correctAnswer && (
-        <div className="bg-green-50 border border-green-100 rounded-xl px-4 py-3">
-          <p className="text-[10px] font-black uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
+        <div className="bg-green-50 border border-green-100 rounded-lg px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Đáp án đúng</span>
           </p>
@@ -238,8 +238,8 @@ export function FillInBlanksReading({ question }: { question: Question }) {
       )}
 
       {result?.status === "SCORED" && (
-        <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 text-center">
-          <p className="font-display font-black text-2xl text-amber-900">{fibCorrect}/{fibTotal}</p>
+        <div className="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center">
+          <p className="font-display font-semibold text-2xl text-amber-900">{fibCorrect}/{fibTotal}</p>
           <p className="text-xs text-amber-700 font-medium">ô đúng</p>
           {result.feedback && <p className="text-sm text-amber-800 mt-2">{result.feedback}</p>}
         </div>

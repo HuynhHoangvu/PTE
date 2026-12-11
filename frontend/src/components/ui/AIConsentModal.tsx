@@ -11,15 +11,15 @@ export function AIConsentModal({ isOpen, onAccept, onDecline }: AIConsentModalPr
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4 text-center motion-safe:animate-fade-in-up">
-        <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center mx-auto">
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/45">
+      <div className="card max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto p-6" role="dialog" aria-modal="true" aria-labelledby="scoring-consent-title">
+        <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-mint text-brand-primary">
           <Mic size={26} />
         </div>
-        <h3 className="font-display font-black text-lg text-gray-900">
+        <h3 id="scoring-consent-title" className="notebook-heading">
           Quyền riêng tư & Chấm điểm AI
         </h3>
-        <div className="text-xs text-gray-500 text-left leading-relaxed space-y-2">
+        <div className="space-y-2 text-sm leading-relaxed text-gray-600">
           <p>
             Để chấm điểm và sửa lỗi phát âm phần thi <strong>Speaking</strong>, ứng dụng sẽ ghi âm giọng nói của bạn và gửi dữ liệu âm thanh này sang dịch vụ trí tuệ nhân tạo (AI) của bên thứ ba (OpenAI Whisper & GPT).
           </p>
@@ -35,8 +35,7 @@ export function AIConsentModal({ isOpen, onAccept, onDecline }: AIConsentModalPr
         <div className="flex flex-col gap-2 pt-2">
           <button
             onClick={onAccept}
-            className="w-full py-3 rounded-xl font-bold text-sm text-white hover:brightness-115 transition-all shadow-sm"
-            style={{ backgroundColor: "#eab308" }}
+            className="btn-yellow min-h-11 w-full"
           >
             Đồng ý và tiếp tục
           </button>

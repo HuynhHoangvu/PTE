@@ -1,3 +1,4 @@
+import { MainLayout } from "../../components/layout/Sidebar";
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -125,16 +126,16 @@ function SkillRow({
   return (
     <button
       onClick={onPress}
-      className="w-full bg-white rounded-2xl px-4 py-3.5 flex items-center gap-3 active:scale-[0.98] transition-transform shadow-sm border border-gray-100 text-left"
+      className="w-full bg-white rounded-lg px-4 py-3.5 flex items-center gap-3 active:scale-[0.98] transition-transform shadow-sm border border-gray-100 text-left"
     >
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${meta.bg}`}>
+      <div className={`w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 ${meta.bg}`}>
         <meta.icon size={20} className={meta.iconColor} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between mb-1.5">
           <p className="font-bold text-sm text-gray-900">{meta.label}</p>
           <div className="text-right">
-            <p className="text-xs font-black" style={{ color: meta.color }}>{avg > 0 ? avg : "—"}/90</p>
+            <p className="text-xs font-semibold" style={{ color: meta.color }}>{avg > 0 ? avg : "—"}/90</p>
             <p className={`text-[9px] font-bold ${strengthColor}`}>{strength}</p>
           </div>
         </div>
@@ -154,7 +155,7 @@ function SkillRow({
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
-export default function MAnalyticsPage() {
+function AnalyticsContent({ mobile }: { mobile: boolean }) {
   const navigate = useNavigate();
 
   const { data: stats, isLoading } = useQuery({
@@ -194,34 +195,35 @@ export default function MAnalyticsPage() {
 
   return (
     <>
-      <MobileHeader
+      {mobile && <MobileHeader
         title="Phân tích"
         subtitle="Theo dõi tiến độ của bạn"
         right={
-          <div className="bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-1.5">
-            <span className="text-[10px] font-black text-brand-gold">{totalAttempts} câu</span>
+          <div className="bg-brand-gold/10 border border-brand-gold/30 rounded-lg px-3 py-1.5">
+            <span className="text-[10px] font-semibold text-brand-gold">{totalAttempts} câu</span>
           </div>
         }
-      />
+      />}
 
-      <div className="px-4 space-y-4 pb-6">
+      <div className="notebook-page space-y-4">
+        {!mobile && <h1 className="notebook-title">Tiến độ học</h1>}
         {isLoading ? (
           <div className="space-y-3">
-            <MSkeleton className="h-64 w-full rounded-3xl" />
-            <MSkeleton className="h-20 w-full rounded-2xl" />
-            <MSkeleton className="h-20 w-full rounded-2xl" />
+            <MSkeleton className="h-64 w-full rounded-lg" />
+            <MSkeleton className="h-20 w-full rounded-lg" />
+            <MSkeleton className="h-20 w-full rounded-lg" />
           </div>
         ) : (
           <>
             {/* ── Radar Chart card ── */}
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+            <div className="card p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <p className="font-display font-black text-base text-gray-900">Biểu đồ kỹ năng</p>
+                  <p className="font-display font-semibold text-base text-gray-900">Biểu đồ kỹ năng</p>
                   <p className="text-xs text-gray-400">Điểm trung bình theo 4 kỹ năng PTE</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-display font-black text-2xl text-gray-900">{avgOverall}</p>
+                  <p className="font-display font-semibold text-2xl text-gray-900">{avgOverall}</p>
                   <p className="text-[9px] text-gray-400 font-bold">/ 90 TB</p>
                 </div>
               </div>
@@ -232,8 +234,7 @@ export default function MAnalyticsPage() {
 
             {/* ── Overall stats strip ── */}
             <div
-              className="rounded-2xl px-5 py-4 flex items-center gap-4"
-              style={{ background: "linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)" }}
+              className="rounded-lg px-5 py-4 flex items-center gap-4 bg-brand-charcoal"
             >
               {[
                 { label: "Điểm TB", value: avgOverall, unit: "/90" },
@@ -243,7 +244,7 @@ export default function MAnalyticsPage() {
                 <React.Fragment key={i}>
                   {i > 0 && <div className="w-px h-8 bg-white/10" />}
                   <div className="flex-1 text-center">
-                    <p className="font-display font-black text-xl text-white leading-none">
+                    <p className="font-display font-semibold text-xl text-white leading-none">
                       {s.value}<span className="text-xs text-white/40 font-normal">{s.unit}</span>
                     </p>
                     <p className="text-[9px] text-white/40 font-bold mt-0.5 uppercase tracking-wider">{s.label}</p>
@@ -254,7 +255,7 @@ export default function MAnalyticsPage() {
 
             {/* ── Skill breakdown ── */}
             <div>
-              <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3">
+              <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-3">
                 Chi tiết theo kỹ năng
               </p>
               <div className="space-y-2.5">
@@ -273,7 +274,7 @@ export default function MAnalyticsPage() {
             {/* ── Weak areas ── */}
             {weakSkills.length > 0 && (
               <div>
-                <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
                   <Target size={13} className="text-amber-500" /> Cần cải thiện ngay
                 </p>
                 <div className="space-y-2.5">
@@ -281,9 +282,9 @@ export default function MAnalyticsPage() {
                     <button
                       key={s.meta.key}
                       onClick={() => navigate(`/practice/${s.meta.key.toLowerCase()}`)}
-                      className="w-full bg-red-50 border border-red-100 rounded-2xl px-4 py-3 flex items-center gap-3 active:scale-[0.98] transition-transform text-left"
+                      className="w-full bg-red-50 border border-red-100 rounded-lg px-4 py-3 flex items-center gap-3 active:scale-[0.98] transition-transform text-left"
                     >
-                      <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center flex-shrink-0">
                         <s.meta.icon size={20} className={s.meta.iconColor} />
                       </div>
                       <div className="flex-1">
@@ -300,15 +301,15 @@ export default function MAnalyticsPage() {
             )}
 
             {totalAttempts === 0 && (
-              <div className="bg-amber-50 border border-amber-100 rounded-2xl px-5 py-6 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-white text-amber-700 border border-amber-200 flex items-center justify-center mx-auto mb-3">
+              <div className="bg-amber-50 border border-amber-100 rounded-lg px-5 py-6 text-center">
+                <div className="w-12 h-12 rounded-lg bg-white text-amber-700 border border-amber-200 flex items-center justify-center mx-auto mb-3">
                   <BarChart3 size={24} />
                 </div>
                 <p className="font-bold text-gray-900 mb-1">Chưa có dữ liệu phân tích</p>
                 <p className="text-sm text-gray-500 mb-4">Hãy luyện tập để xem biểu đồ tiến độ của bạn</p>
                 <button
                   onClick={() => navigate("/practice/speaking")}
-                  className="bg-brand-gold text-white font-bold text-sm px-6 py-2.5 rounded-xl active:scale-[0.97] transition-transform"
+                  className="bg-brand-gold text-white font-bold text-sm px-6 py-2.5 rounded-lg active:scale-[0.97] transition-transform"
                 >
                   Bắt đầu luyện tập →
                 </button>
@@ -319,4 +320,12 @@ export default function MAnalyticsPage() {
       </div>
     </>
   );
+}
+
+export default function MAnalyticsPage() {
+  return <AnalyticsContent mobile />;
+}
+
+export function DesktopAnalyticsPage() {
+  return <MainLayout><AnalyticsContent mobile={false} /></MainLayout>;
 }

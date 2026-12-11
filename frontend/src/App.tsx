@@ -21,15 +21,15 @@ import MQuestionPage from "./mobile/pages/MQuestionPage";
 import MMockTestPage from "./mobile/pages/MMockTestPage";
 import MProfilePage from "./mobile/pages/MProfilePage";
 import MBookmarksPage from "./mobile/pages/MBookmarksPage";
-import MAnalyticsPage from "./mobile/pages/MAnalyticsPage";
-import MQuestionListPage from "./mobile/pages/MQuestionListPage";
+import MAnalyticsPage, { DesktopAnalyticsPage } from "./mobile/pages/MAnalyticsPage";
+import MQuestionListPage, { DesktopQuestionListPage } from "./mobile/pages/MQuestionListPage";
 import { MobileShell } from "./mobile/layout/MobileShell";
 import { MOnboardingGate } from "./mobile/pages/MOnboardingGate";
 import { MPrivacyPolicyPage } from "./mobile/pages/MPrivacyPolicyPage";
 import { MTermsPage } from "./mobile/pages/MTermsPage";
 
 // Desktop pages
-import DashboardPage from "./pages/DashboardPage";
+import DashboardPage, { DesktopQuestionBank } from "./pages/DashboardPage";
 import SkillPage from "./pages/SkillPage";
 import QuestionPage from "./pages/QuestionPage";
 import { MockTestPage, MockTestExamPage } from "./pages/MockTestPage";
@@ -178,7 +178,7 @@ function ForceUpdateOverlay({ info }: { info: any }) {
             : info.storeUrl || "market://details?id=com.flyedu.pte";
           window.open(url, "_system");
         }}
-        className="bg-gradient-to-r from-brand-gold to-brand-gold-bright text-white font-bold py-3.5 px-8 rounded-xl shadow-gold-sm w-full max-w-xs active:scale-95 transition-transform"
+        className="btn-yellow min-h-11 w-full max-w-xs"
       >
         Cập Nhật Ngay
       </button>
@@ -208,15 +208,15 @@ function AppContent() {
           {/* ── Tabbed (bottom nav shell) ── */}
           <Route element={<TabbedLayout />}>
             <Route path="/dashboard" element={<ResponsiveRoute mobile={MDashboardPage} desktop={DashboardPage} />} />
-            <Route path="/practice" element={<ResponsiveRoute mobile={MPracticePage} desktop={DashboardPage} />} />
+            <Route path="/practice" element={<ResponsiveRoute mobile={MPracticePage} desktop={DesktopQuestionBank} />} />
             <Route path="/practice/:skill" element={<ResponsiveRoute mobile={MSkillPage} desktop={SkillPage} />} />
             <Route path="/mock-test" element={<ResponsiveRoute mobile={MMockTestPage} desktop={MockTestPage} />} />
-            <Route path="/analytics" element={<ResponsiveRoute mobile={MAnalyticsPage} desktop={ProfilePage} />} />
+            <Route path="/analytics" element={<ResponsiveRoute mobile={MAnalyticsPage} desktop={DesktopAnalyticsPage} />} />
             <Route path="/profile" element={<ResponsiveRoute mobile={MProfilePage} desktop={ProfilePage} />} />
           </Route>
 
           {/* ── Full-screen protected (no bottom tabs) ── */}
-          <Route path="/practice/:skill/:type" element={<ProtectedRoute><ResponsiveRoute mobile={MQuestionListPage} desktop={SkillPage} /></ProtectedRoute>} />
+          <Route path="/practice/:skill/:type" element={<ProtectedRoute><ResponsiveRoute mobile={MQuestionListPage} desktop={DesktopQuestionListPage} /></ProtectedRoute>} />
           <Route path="/question/:id" element={<ProtectedRoute><ResponsiveRoute mobile={MQuestionPage} desktop={QuestionPage} /></ProtectedRoute>} />
           <Route path="/bookmarks" element={<ProtectedRoute><ResponsiveRoute mobile={MBookmarksPage} desktop={BookmarksPage} /></ProtectedRoute>} />
           <Route path="/mock-test/result/:attemptId" element={<ProtectedRoute><MockTestResultPage /></ProtectedRoute>} />

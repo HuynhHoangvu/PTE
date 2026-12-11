@@ -88,21 +88,21 @@ export function WriteEssay({ question }: { question: Question }) {
           onChange={(e) => setAnswer(e.target.value)}
           disabled={submitted}
           rows={keyboardUp ? 6 : 10}
-          className="w-full border border-gray-200 rounded-xl p-3 text-[15px] text-gray-800 resize-none focus:outline-none focus:border-brand-yellow transition-colors placeholder-gray-300 disabled:bg-gray-50"
+          className="w-full border border-gray-200 rounded-lg p-3 text-[15px] text-gray-800 resize-none focus:outline-none focus:border-brand-yellow transition-colors placeholder-gray-300 disabled:bg-gray-50"
           placeholder="Viết essay tại đây... (200–300 từ)"
         />
 
         {/* Sticky toolbar — dính sát trên bàn phím */}
         <div
           className={clsx(
-            "sticky bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl px-4 py-2.5 flex items-center justify-between shadow-lg transition-all duration-200 mt-1",
-            keyboardUp && "shadow-2xl border-brand-gold/30"
+            "sticky bottom-0 left-0 right-0 z-20 bg-white/95 border border-gray-200 rounded-lg px-4 py-2.5 flex items-center justify-between transition-all duration-200 mt-1",
+            keyboardUp && "border-brand-gold/30"
           )}
         >
           {/* Word count */}
           <div className="flex items-center gap-3">
             <div className="text-center">
-              <p className={clsx("font-display font-black text-base leading-none", wordColor)}>{wordCount}</p>
+              <p className={clsx("font-display font-semibold text-base leading-none", wordColor)}>{wordCount}</p>
               <p className="text-[9px] text-gray-400 mt-0.5">/ {MAX_WORDS} từ</p>
             </div>
             <div className="w-px h-6 bg-gray-200" />
@@ -128,9 +128,9 @@ export function WriteEssay({ question }: { question: Question }) {
               onClick={() => submitMutation.mutate()}
               disabled={!wordOk || submitted || submitMutation.isPending}
               className={clsx(
-                "px-4 py-2 rounded-xl text-sm font-bold transition-all active:scale-[0.97]",
+                "px-4 py-2 rounded-lg text-sm font-bold transition-all active:scale-[0.97]",
                 wordOk && !submitted
-                  ? "bg-brand-gold text-white shadow-gold-sm"
+                  ? "bg-brand-gold text-white "
                   : "bg-gray-100 text-gray-400 cursor-not-allowed"
               )}
             >
@@ -153,8 +153,8 @@ export function WriteEssay({ question }: { question: Question }) {
 
       {/* Sample answer */}
       {submitted && question.suggestedAnswer && (
-        <div className="bg-green-50 border border-green-100 rounded-xl px-4 py-3">
-          <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-green-700 mb-1.5">
+        <div className="bg-green-50 border border-green-100 rounded-lg px-4 py-3">
+          <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-green-700 mb-1.5">
             <Lightbulb size={12} className="text-green-600" /> Sample Answer
           </p>
           <div className="text-sm text-green-900 leading-relaxed whitespace-pre-wrap">{question.suggestedAnswer}</div>
@@ -162,7 +162,7 @@ export function WriteEssay({ question }: { question: Question }) {
       )}
 
       {result?.status === "ERROR" && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-100 text-center">
+        <div className="p-4 rounded-lg bg-red-50 border border-red-100 text-center">
           <p className="inline-flex items-center gap-1.5 text-red-600 font-bold mb-1">
             <AlertCircle size={16} /> Chấm điểm thất bại
           </p>

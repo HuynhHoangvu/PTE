@@ -1,6 +1,6 @@
 import React from 'react';
 import { clsx } from 'clsx';
-import { BookOpen } from 'lucide-react';
+import { BookOpenCheck } from 'lucide-react';
 
 interface BrandLogoProps {
   theme?: 'light' | 'dark' | 'yellow';
@@ -35,14 +35,14 @@ export function BrandLogo({
       {/* Icon Emblem */}
       <div
         className={clsx(
-          'flex items-center justify-center font-black tracking-tighter shadow-sm flex-shrink-0 transition-transform hover:scale-105',
+          'flex items-center justify-center font-black tracking-tighter flex-shrink-0',
           iconSizes[size],
           isYellow
-            ? 'bg-black text-amber-400'
-            : 'bg-gradient-to-br from-amber-400 via-amber-400 to-amber-500 text-gray-950 shadow-amber-400/20'
+            ? 'bg-brand-ink text-brand-gold-bright'
+            : 'bg-brand-gold-soft text-brand-orange-deep'
         )}
       >
-        <span className="font-display font-black tracking-tight">PTE</span>
+        <BookOpenCheck size={size === "lg" ? 28 : size === "md" ? 24 : 19} aria-hidden="true" />
       </div>
 
       {/* Brand Text */}
@@ -55,7 +55,7 @@ export function BrandLogo({
           )}
         >
           <span>PTE</span>
-          <span className={clsx(isDark ? 'text-amber-400' : 'text-amber-500')}>Study</span>
+          <span className={clsx(isDark ? 'text-brand-gold-bright' : 'text-brand-gold')}>Study</span>
         </div>
         {showSubtitle && (
           <span
@@ -64,7 +64,7 @@ export function BrandLogo({
               isDark ? 'text-amber-300/80' : 'text-gray-400'
             )}
           >
-            AI Learning Platform
+            PTE Academic
           </span>
         )}
       </div>
