@@ -11,6 +11,9 @@ import { AuditLog } from '../audit/audit-log.entity';
 import { Baseline1798400000000 } from './migrations/1798400000000-Baseline';
 import { ScoringAndCredits1798400001000 } from './migrations/1798400001000-ScoringAndCredits';
 
+// Timestamp columns carry no zone and the database writes UTC. Without this, times shift on a developer's machine.
+process.env.TZ = 'UTC';
+
 const isLocal = (host: string) => ['localhost', '127.0.0.1'].includes(host.toLowerCase());
 
 /** Used by the app, the TypeORM command line and the seed script. The schema changes only through migrations. */

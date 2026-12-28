@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "build:release": "node scripts/ensure-android-api-env.mjs && npm run build",
+    "test": "node --test test/questionDraft.test.ts",
     "preview": "vite preview",
     "cap:sync": "npm run build && npx cap sync android",
     "cap:sync:release": "node scripts/ensure-android-api-env.mjs && npm run build && npx cap sync android",
