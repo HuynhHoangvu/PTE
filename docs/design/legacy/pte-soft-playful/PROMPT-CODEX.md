@@ -1,0 +1,11 @@
+# Prompt gửi Codex
+
+Bạn là senior product designer và frontend engineer. Hãy thiết kế lại màn hình sau đăng nhập của PTE Study theo phong cách Soft Playful dành cho người Việt trưởng thành. Đọc toàn bộ gói design kit này trước khi thực hiện. Dùng `desktop-reference.svg` làm bản tham chiếu bố cục, `tokens.json` làm nguồn màu/kích thước và các SVG trong `assets/` làm minh họa thật. Không dùng ảnh mockup làm nền toàn trang; xây dựng UI bằng component HTML/CSS thực tế.
+
+Trước tiên kiểm tra cấu trúc repository, framework, routing, hệ thống auth, API và component hiện tại. Tận dụng framework và dependency hiện hữu. Chỉ thay đổi lớp giao diện cần thiết; không tự ý đổi API, auth, scoring, database, logic luyện tập, route hay dữ liệu. Nếu route khác tên, ánh xạ bằng route hiện có. Không tạo dữ liệu giả khi dữ liệu thật có sẵn. Không hiển thị tỷ lệ hoàn thành nếu không có mẫu số mục tiêu tuần.
+
+Thiết kế đúng thứ tự ưu tiên: (1) Tiếp tục Read Aloud, (2) bốn kỹ năng, (3) mục tiêu 79+ và tuần đã luyện 12 câu, (4) Thi thử. Điều hướng gồm Luyện tập, Thi thử, Tiến độ, Hồ sơ. Nút chính dùng xanh đậm, chữ trắng, nhãn đầy đủ; các liên kết phụ không cạnh tranh. Desktop 1440×900: header ngang, khung nội dung tối đa 1200px, hai cột 760/416px với gap 24px, hero lớn bên trái, panel tiến độ và Thi thử bên phải, thư viện kỹ năng phía dưới hero. Tham khảo chính xác cấu trúc trong SVG; ưu tiên hợp lý hơn pixel-perfect nếu cần để bảo đảm responsive/accessibility.
+
+Không làm dashboard quản trị, không sidebar truyền thống, không gradient, glass, shadow dày, badge trang trí, icon emoji, mascot sao chép, ảnh stock. Giữ các mảng màu phẳng, minh họa vector vừa phải, typography rõ ràng. Không thêm gamification, streak, XP, bảng xếp hạng hoặc mục tiêu tuần giả.
+
+Tạo component tái sử dụng, token CSS theo hệ thống đang dùng, trạng thái hover/focus/active/disabled/loading/error phù hợp. Dùng SVG trang trí với alt rỗng; nút và liên kết có tên truy cập. Thiết kế mobile và tablet theo DESIGN-SPEC. Chạy build, lint và test sẵn có; kiểm tra desktop 1440×900, 1024×768 và mobile 390×844. Báo cáo file đã đổi, kiểm tra đã chạy, các điểm còn hạn chế. Nếu không có browser test thì nêu rõ; không tuyên bố kiểm tra thành công nếu chưa chạy.

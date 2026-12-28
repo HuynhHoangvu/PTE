@@ -1,0 +1,20 @@
+{
+  "primary": "#1F7F4D",
+  "text": "#17352A",
+  "background": "#FFFFFF",
+  "mint": "#EAF8E9",
+  "mascotOrange": "#F79C4A",
+  "mascotCream": "#FFE3C8",
+  "yellow": "#FFD166",
+  "sky": "#BFE6FF",
+  "speaking": "#FDE8E7",
+  "writing": "#FFF3D6",
+  "reading": "#E8F1FF",
+  "listening": "#F1EAFE",
+  "headingFont": "Nunito",
+  "bodyFont": "Inter",
+  "radius": {
+    "card": 20,
+    "button": 16
+  }
+}

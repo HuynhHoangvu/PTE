@@ -1,0 +1,44 @@
+[
+  {
+    "file": "speaking.svg",
+    "usage": "speaking",
+    "viewBox": "0 0 112 112",
+    "type": "decorative illustration",
+    "alt": ""
+  },
+  {
+    "file": "writing.svg",
+    "usage": "writing",
+    "viewBox": "0 0 112 112",
+    "type": "decorative illustration",
+    "alt": ""
+  },
+  {
+    "file": "reading.svg",
+    "usage": "reading",
+    "viewBox": "0 0 112 112",
+    "type": "decorative illustration",
+    "alt": ""
+  },
+  {
+    "file": "listening.svg",
+    "usage": "listening",
+    "viewBox": "0 0 112 112",
+    "type": "decorative illustration",
+    "alt": ""
+  },
+  {
+    "file": "mock-test.svg",
+    "usage": "mock-test",
+    "viewBox": "0 0 112 112",
+    "type": "decorative illustration",
+    "alt": ""
+  },
+  {
+    "file": "read-aloud.svg",
+    "usage": "read-aloud",
+    "viewBox": "0 0 112 112",
+    "type": "decorative illustration",
+    "alt": ""
+  }
+]

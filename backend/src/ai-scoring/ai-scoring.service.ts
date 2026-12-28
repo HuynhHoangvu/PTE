@@ -974,9 +974,27 @@ IMPORTANT: feedback must be one single line (no raw line breaks inside the JSON 
       scoreBreakdown,
       feedback: json.feedback || '',
       tutorTip: json.tutor_tip || json.tutorTip || '',
-      wordErrors: Array.isArray(json.word_errors) ? json.word_errors : [],
+      wordErrors: this.sanitizeWordErrors(json.word_errors),
       vocabSuggestions: Array.isArray(json.vocab_suggestions) ? json.vocab_suggestions : [],
     };
+  }
+
+  // Gemini free-text generation occasionally degenerates into a repeating loop inside
+  // a single string field (known LLM failure mode). Drop/trim anything that looks like
+  // that instead of trusting the raw JSON shape.
+  private sanitizeWordErrors(raw: unknown): Array<{ word: string; issue: string; tip: string }> {
+    if (!Array.isArray(raw)) return [];
+    const clip = (s: unknown, max: number) => String(s ?? '').trim().slice(0, max);
+    return raw
+      .map((e: any) => ({
+        word: clip(e?.word, 40),
+        issue: clip(e?.issue, 120),
+        tip: clip(e?.tip, 300),
+      }))
+      // a real "word" error names a single word/short phrase — reject anything that
+      // looks like degenerate repetition (too many spaces for a 40-char slice).
+      .filter((e) => e.word.length > 0 && e.word.split(/\s+/).length <= 4)
+      .slice(0, 20);
   }
 
   private buildFallbackGeminiScore(breakdownKeys: string[], rawText: string) {
