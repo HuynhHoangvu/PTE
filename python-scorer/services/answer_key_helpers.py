@@ -2,13 +2,9 @@ import json as _json
 import os
 import re as _re
 import difflib
-from core.gemini_engine import _gemini_client, _FLASH, _get_config
+from core.gemini_engine import generate
 
-# Note: MCQ/FIB/reorder/highlight/dictation are scored deterministically on the
-# backend (NestJS) directly — those question types never reach python-scorer's
-# /score endpoint (see backend/src/questions/deterministic-types.ts), so no
-# duplicate scoring functions live here. This module only holds the
-# answer-key-authoring helpers below, used by one-off admin backfill scripts.
+# Answer-key authoring helpers used by the one-off backfill scripts. Nothing here scores learners.
 
 
 def _hiw_word_tokens(text: str):
@@ -134,10 +130,7 @@ Rules (precision over recall):
 
 Example output: ["west", "east"]"""
 
-    response = _gemini_client.models.generate_content(
-        model=_FLASH, contents=prompt, config=_get_config(temperature=0.1)
-    )
-    text = (response.text or "").strip()
+    text = generate(prompt, 0.1)
     start, end = text.find("["), text.rfind("]") + 1
     if start >= 0 and end > start:
         return _json.loads(text[start:end])
@@ -213,10 +206,33 @@ Rules:
 - Distractors often reuse words already mentioned in the lecture — the correct answer usually introduces the conclusion
 - Return ONLY the letter label (A, B, C, D, E, or F), nothing else"""
 
-    response = _gemini_client.models.generate_content(
-        model=_FLASH, contents=prompt, config=_get_config(temperature=0.1)
-    )
-    import re as _re
-    text = (response.text or "").strip().upper()
+    text = generate(prompt, 0.1)
+    text = text.upper()
     match = _re.search(r'\b([A-F])\b', text)
     return match.group(1) if match else text[:1]
+
+
+async def generate_sst_model_answer(transcript: str) -> str:
+    """Tạo model answer chuẩn cho SST từ transcript của bài nghe."""
+    try:
+        prompt = f"""You are a PTE Academic expert. Write a PERFECT "Summarize Spoken Text" model answer based on the transcript below.
+
+Requirements:
+- Exactly ONE complete sentence
+- Between 50 and 70 words
+- Cover all main ideas from the lecture
+- Use formal academic English
+
+TRANSCRIPT:
+\"\"\"{transcript[:2000]}\"\"\"
+
+Return ONLY the model answer sentence."""
+
+        text = generate(prompt, 0.3)
+        return text
+    except Exception:
+        # Fallback to extractive summary if Gemini is offline
+        sentences = [s.strip() for s in transcript.split('.') if len(s.strip()) > 20]
+        if sentences:
+            return f"The lecture discusses {sentences[0].lower()}, emphasizing that {sentences[-1].lower()}."
+        return transcript[:100]
