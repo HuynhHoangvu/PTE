@@ -1,17 +1,16 @@
 import React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { Question } from "../../../types";
 import { AudioPlayer, Button } from "../../ui";
-import { attemptsApi } from "../../../api";
+import { useScoring } from "../../../hooks/useScoring";
+import { ScoreResult } from "../shared/ScoreResult";
 import { PracticeContentFrame } from "../shared/PracticeContentFrame";
 
 export function HighlightIncorrectWords({ question }: { question: Question }) {
   const words = (question.content || "").split(/(\s+)/);
   const [highlighted, setHighlighted] = React.useState<Set<number>>(new Set());
-  const [submitted, setSubmitted] = React.useState(false);
-  const [result, setResult] = React.useState<any>(null);
-  const qc = useQueryClient();
+  const scoring = useScoring(question.id);
+  const submitted = scoring.sent || scoring.submitting;
 
   const toggle = (idx: number, word: string) => {
     if (submitted || !word.trim()) return;
@@ -21,23 +20,6 @@ export function HighlightIncorrectWords({ question }: { question: Question }) {
       return n;
     });
   };
-
-  const submitMutation = useMutation({
-    mutationFn: () => {
-      const selectedWords = [...highlighted]
-        .map((idx) => words[idx].trim())
-        .filter(Boolean);
-      return attemptsApi.submitText({
-        questionId: question.id,
-        selectedAnswers: selectedWords,
-      });
-    },
-    onSuccess: (data) => {
-      setSubmitted(true);
-      if (data.status === "SCORED") setResult(data);
-      qc.invalidateQueries({ queryKey: ["attempts", question.id] });
-    },
-  });
 
   const correctAnswers = Array.isArray(question.correctAnswer)
     ? question.correctAnswer.map((w: string) =>
@@ -95,17 +77,13 @@ export function HighlightIncorrectWords({ question }: { question: Question }) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => submitMutation.mutate()}
+          onClick={() => scoring.submit({ selectedAnswers: [...highlighted].map((i) => words[i].trim()) })}
           disabled={submitted}
         >
           Chấm điểm
         </Button>
       </div>
-      {result?.status === "SCORED" && (
-        <div className="bg-gray-50 rounded-lg p-3">
-          <p className="text-sm font-bold text-brand-orange">{result.feedback}</p>
-        </div>
-      )}
+      <ScoreResult scoring={scoring} />
     </PracticeContentFrame>
   );
 }

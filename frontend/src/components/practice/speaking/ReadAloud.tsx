@@ -4,16 +4,8 @@ import { MicSection } from "../shared/MicSection";
 import { PracticeContentFrame } from "../shared/PracticeContentFrame";
 import { SpeakingPromptAudio } from "../shared/SpeakingPromptAudio";
 import { SpeakableText } from "../shared/SpeakableText";
-import { getMaxScore } from "../../../constants/scoring";
 
-export function ReadAloud({
-  question,
-  attempts,
-}: {
-  question: Question;
-  attempts: any[];
-}) {
-  void attempts;
+export function ReadAloud({ question }: { question: Question }) {
   return (
     <PracticeContentFrame stepHint="Đọc đoạn → Ghi âm rõ ràng, tốc độ ổn định">
       <SpeakingPromptAudio
@@ -32,7 +24,6 @@ export function ReadAloud({
         maxSeconds={question.responseTime || 40}
         label="Hệ thống tự đếm ngược rồi ghi âm · bấm mic để ghi ngay không cần chờ"
         originalText={question.content}
-        maxScore={getMaxScore(question.type)}
         wordComparisonStatus={
           question.content ? "enabled" : "required_but_missing"
         }

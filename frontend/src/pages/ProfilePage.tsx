@@ -1,5 +1,6 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { Mic, PenTool, BookOpen, Headphones, Edit3, FileText, Flame, Trophy } from 'lucide-react';
 import { usersApi } from '../api';
@@ -12,6 +13,7 @@ import { Button } from '../components/ui';
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore();
   const { t, language } = useTranslation();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const [editing, setEditing] = React.useState(false);
   const [fullName, setFullName] = React.useState(user?.fullName || '');
@@ -135,7 +137,7 @@ export default function ProfilePage() {
                   <div className="bg-brand-black rounded-lg px-6 py-4">
                     <p className="text-[9px] font-semibold uppercase tracking-widest text-gray-500 mb-1">{t('dashboard.avgScore')}</p>
                     <p className="font-display font-semibold text-4xl text-brand-yellow leading-none">
-                      {Math.round(stats?.avgScore || 0)}
+                      {stats?.avgScore != null ? Math.round(stats.avgScore) : '—'}
                     </p>
                     <p className="text-[10px] text-gray-500 mt-1">/ 90 {t('common.pts')}</p>
                   </div>
@@ -158,12 +160,12 @@ export default function ProfilePage() {
               <div className="space-y-4">
                 <p className="text-sm text-gray-600">
                   {language === 'vi' ? (
-                    <>Tài khoản của bạn được cấp quyền <strong>{user?.role === 'admin' ? 'Quản trị viên tối cao (Admin)' : 'Giáo viên (Teacher)'}</strong>. Bạn có quyền truy cập vào Trang quản trị để quản lý câu hỏi, người dùng và các kỳ thi thử.</>
+                    <>Tài khoản của bạn được cấp quyền <strong>{user?.role === 'admin' ? 'Quản trị viên' : 'Giáo viên'}</strong>. Mở trang quản trị để soạn câu hỏi, đề thi và xem bài làm.</>
                   ) : (
-                    <>Your account has <strong>{user?.role === 'admin' ? 'Super Administrator (Admin)' : 'Teacher'}</strong> privileges. You can access the Admin Center to manage question banks, mock exams, and user accounts.</>
+                    <>Your account has <strong>{user?.role === 'admin' ? 'administrator' : 'teacher'}</strong> access. Open the admin area to edit questions, mock tests and review answers.</>
                   )}
                 </p>
-                <Button variant="yellow" onClick={() => window.location.href = '/admin'}>
+                <Button variant="yellow" onClick={() => navigate('/admin')}>
                   {t('profile.accessAdmin')}
                 </Button>
               </div>
@@ -196,15 +198,15 @@ export default function ProfilePage() {
                   <h3 className="font-display font-semibold text-base mb-4">{t('profile.skillStats')}</h3>
                   <div className="space-y-4">
                     {Object.entries(stats.skillStats).map(([skill, data]: [string, any]) => {
-                      const avg = Math.round(data.avgScore || 0);
-                      const pct = Math.round((avg / 90) * 100);
+                      const avg = data.avgScore != null ? Math.round(data.avgScore) : null;
+                      const pct = Math.max(0, (((avg ?? 10) - 10) / 80) * 100);
                       return (
                         <div key={skill}>
                           <div className="flex justify-between items-center mb-1.5">
                             <span className="text-sm font-bold text-gray-700">{skillLabels[skill] || skill}</span>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-gray-400">{data.count} {t('common.questions')}</span>
-                              <span className="text-sm font-semibold text-brand-orange">{avg}/90</span>
+                              <span className="text-sm font-semibold text-brand-orange">{avg ?? '—'}/90</span>
                             </div>
                           </div>
                           <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
@@ -238,7 +240,7 @@ export default function ProfilePage() {
                           <p className="text-[10px] text-gray-400">{a.questionType?.replace(/_/g, ' ')}</p>
                         </div>
                         <div className="text-right flex-shrink-0">
-                          <p className="text-sm font-semibold text-brand-orange">{a.score || '-'}</p>
+                          <p className="text-sm font-semibold text-brand-orange">{a.score != null && a.maxScore ? `${a.score}/${a.maxScore}` : '—'}</p>
                           <p className="text-[10px] text-gray-400">{new Date(a.createdAt).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}</p>
                         </div>
                       </div>

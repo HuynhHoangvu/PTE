@@ -2,6 +2,8 @@ import React from "react";
 import { Question } from "../../../types";
 
 export function repeatSentenceReferenceText(q: Question): string | null {
+  const heard = q.transcript || q.correctAnswer?.transcript;
+  if (heard?.trim()) return heard.trim();
   if (typeof q.correctAnswer === "string" && q.correctAnswer.trim()) {
     return q.correctAnswer.trim();
   }

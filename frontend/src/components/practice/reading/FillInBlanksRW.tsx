@@ -1,8 +1,8 @@
 import React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Question } from "../../../types";
-import { Button, ScorePanel } from "../../ui";
-import { attemptsApi } from "../../../api";
+import { Button } from "../../ui";
+import { useScoring } from "../../../hooks/useScoring";
+import { ScoreResult } from "../shared/ScoreResult";
 import { PracticeContentFrame } from "../shared/PracticeContentFrame";
 import { CheckCircle2 } from "lucide-react";
 
@@ -54,30 +54,8 @@ export function FillInBlanksRW({ question }: { question: Question }) {
     : Object.values(rawAnswers);
 
   const [answers, setAnswers] = React.useState<Record<number, string>>({});
-  const [submitted, setSubmitted] = React.useState(false);
-  const [result, setResult] = React.useState<any>(null);
-  const qc = useQueryClient();
-  const fibDetails = (result?.scoreBreakdown?.details || {}) as Record<string, boolean>;
-  const fibTotal = Object.keys(fibDetails).length || blankCount;
-  const fibCorrect = Object.values(fibDetails).filter(Boolean).length;
-  const normalizedBreakdown =
-    result?.status === "SCORED"
-      ? { content: fibCorrect, content_max: fibTotal }
-      : undefined;
-
-  const submitMutation = useMutation({
-    mutationFn: () => {
-      const selectedAnswers = Array.from({ length: blankCount }).map(
-        (_, i) => answers[i] || "",
-      );
-      return attemptsApi.submitText({ questionId: question.id, selectedAnswers });
-    },
-    onSuccess: (data) => {
-      setSubmitted(true);
-      if (data.status === "SCORED") setResult(data);
-      qc.invalidateQueries({ queryKey: ["attempts", question.id] });
-    },
-  });
+  const scoring = useScoring(question.id);
+  const submitted = scoring.sent || scoring.submitting;
 
   return (
     <PracticeContentFrame stepHint="Chọn từ phù hợp cho từng chỗ trống">
@@ -127,10 +105,9 @@ export function FillInBlanksRW({ question }: { question: Question }) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => submitMutation.mutate()}
+          onClick={() => scoring.submit({ selectedAnswers: Array.from({ length: blankCount }, (_, i) => answers[i] || "") })}
           disabled={
             submitted ||
-            submitMutation.isPending ||
             Object.keys(answers).length === 0
           }
         >
@@ -138,7 +115,7 @@ export function FillInBlanksRW({ question }: { question: Question }) {
         </Button>
       </div>
 
-      {submitted && correctAnswers.length > 0 && (
+      {scoring.sent && correctAnswers.length > 0 && (
         <div className="mt-4 bg-green-50 border border-green-100 rounded-lg px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -157,14 +134,7 @@ export function FillInBlanksRW({ question }: { question: Question }) {
         </div>
       )}
 
-      {result?.status === "SCORED" && (
-        <ScorePanel
-          totalScore={fibCorrect}
-          breakdown={normalizedBreakdown}
-          feedback={result.feedback}
-          maxScore={fibTotal}
-        />
-      )}
+      <ScoreResult scoring={scoring} />
     </PracticeContentFrame>
   );
 }

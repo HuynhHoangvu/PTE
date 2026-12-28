@@ -1,12 +1,13 @@
 import React from 'react';
-import { isAxiosError } from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { mockTestApi, attemptsApi } from '../api';
+import { mockTestApi, attemptsApi, errorText } from '../api';
+import { CreditsChip } from '../components/common/Credits';
+import { useCredits } from '../hooks/useCredits';
 import { MainLayout } from '../components/layout/Sidebar';
 import { Button, AudioPlayer, Waveform, ConfirmModal } from '../components/ui';
-import { Question, QUESTION_TYPE_LABELS } from '../types';
+import { MockTest, MockTestAttempt, Question, QUESTION_TYPE_LABELS } from '../types';
 import { useTranslation } from '../stores/languageStore';
 import { useRecorder } from '../hooks/useRecorder';
 import { parseReadingFibDrag } from '../utils/readingFibDrag';
@@ -24,32 +25,30 @@ import {
   Mic, 
   Square, 
   GraduationCap, 
-  Target, 
   ArrowRight, 
   X,
-  FileQuestion,
-  Wrench
+  RotateCcw
 } from 'lucide-react';
 
 // ── Mock Test Library Page ─────────────────────────────────────────────────
 export function MockTestPage() {
   const navigate = useNavigate();
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [tab, setTab] = React.useState<'library' | 'history'>('library');
 
-  const { data: tests } = useQuery({ queryKey: ['mockTests'], queryFn: mockTestApi.list });
-  const { data: history } = useQuery({ queryKey: ['mockHistory'], queryFn: mockTestApi.getHistory });
+  const { data: tests } = useQuery<MockTest[]>({ queryKey: ['mockTests'], queryFn: mockTestApi.list });
+  const { data: history } = useQuery<MockTestAttempt[]>({ queryKey: ['mockHistory'], queryFn: mockTestApi.getHistory });
 
   const getStatus = (id: string) => {
     if (!history) return 'todo';
-    const h = history.find((h: any) => h.mockTestId === id);
+    const h = history.find((h) => h.mockTestId === id);
     if (!h) return 'todo';
     return h.status === 'COMPLETED' ? 'done' : 'progress';
   };
 
   const getScore = (id: string) => {
     if (!history) return null;
-    const h = history.find((h: any) => h.mockTestId === id && h.status === 'COMPLETED');
+    const h = history.find((h) => h.mockTestId === id && h.status === 'COMPLETED');
     return h?.totalScore;
   };
 
@@ -75,7 +74,7 @@ export function MockTestPage() {
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
                 <h2 className="font-display font-bold text-sm">{t('mockTest.library')}</h2>
               </div>
-              {(tests || []).map((mt: any) => {
+              {(tests || []).map((mt) => {
                 const status = getStatus(mt.id);
                 const score = getScore(mt.id);
                 return (
@@ -85,14 +84,10 @@ export function MockTestPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-gray-900 mb-0.5">{mt.title}</p>
                       <p className="text-xs text-gray-400 mb-1.5">{mt.description}</p>
-                      <div className="flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-[10px] bg-brand-yellow-light text-brand-yellow-deep font-bold px-2 py-0.5 rounded">
-                          <Calendar size={11} /> {t('mockTest.updated')}: {mt.updatedYear}
-                        </span>
-                      </div>
+                      <p className="text-xs text-gray-600">{mt.questionCount} câu · {mt.durationMinutes} phút · {mt.creditsNeeded} lượt chấm AI</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      {score && <span className="font-display font-semibold text-brand-orange">{score}/90</span>}
+                      {score != null && <span className="font-display font-semibold text-brand-orange">{Math.round(score)}/90</span>}
                       <span className={clsx('text-[10px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1',
                         status === 'done' ? 'bg-green-100 text-green-700' :
                         status === 'progress' ? 'bg-orange-100 text-brand-orange-deep' : 'bg-gray-100 text-gray-400'
@@ -122,22 +117,21 @@ export function MockTestPage() {
 
           {tab === 'history' && (
             <div className="card overflow-hidden">
-              {(history || []).map((h: any) => (
-                <div key={h.id} className="flex items-center gap-4 px-5 py-4 border-b border-gray-50">
-                  <div className="flex-1">
-                    <p className="text-sm font-bold text-gray-900">{h.mockTest?.title || 'Mock Test'}</p>
-                    <p className="text-xs text-gray-400">{new Date(h.createdAt).toLocaleDateString('vi-VN')}</p>
-                  </div>
-                  <span className={clsx('text-[10px] font-bold px-2 py-1 rounded',
-                    h.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
-                  )}>{h.status}</span>
-                  {h.totalScore != null && (
-                    <span className="font-display font-semibold text-brand-orange">
-                      AI: {Math.round(h.totalScore)}
+              {(history || []).map((h) => {
+                const done = h.status === 'COMPLETED';
+                return (
+                  <button type="button" key={h.id} className="notebook-row border-b border-gray-100 last:border-0"
+                    onClick={() => navigate(done ? `/mock-test/result/${h.id}` : `/mock-test/${h.mockTestId}`)}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold">{h.mockTest?.title || 'Mock Test'}</span>
+                      <span className="text-xs text-gray-500">{new Date(h.createdAt).toLocaleDateString('vi-VN')}</span>
                     </span>
-                  )}
-                </div>
-              ))}
+                    <span className={clsx('shrink-0 text-sm', h.totalScore != null ? 'font-semibold text-brand-primary' : 'text-gray-600')}>
+                      {!done ? t('common.inProgress') : h.totalScore != null ? `${Math.round(h.totalScore)}/90` : 'Chưa chấm xong'}
+                    </span>
+                  </button>
+                );
+              })}
               {(!history || history.length === 0) && (
                 <div className="py-16 text-center text-gray-400">
                   <div className="w-12 h-12 mx-auto mb-3 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
@@ -159,6 +153,9 @@ export function MockTestPage() {
 export function MockTestExamPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const credits = useCredits();
+  const { data: tests } = useQuery<MockTest[]>({ queryKey: ['mockTests'], queryFn: mockTestApi.list });
+  const test = tests?.find((x) => x.id === id);
   const [attemptData, setAttemptData] = React.useState<any>(null);
   const [mockTestData, setMockTestData] = React.useState<any>(null);
   const [questions, setQuestions] = React.useState<Question[]>([]);
@@ -184,7 +181,7 @@ export function MockTestExamPage() {
       setAttemptData(data.attempt);
       setMockTestData(data.mockTest);
       setQuestions(data.questions || []);
-      setTimeLeft(data.attempt.timeRemainingSeconds ?? (data.mockTest?.durationMinutes || 180) * 60);
+      setTimeLeft(data.attempt.timeRemainingSeconds ?? data.mockTest.durationMinutes * 60);
       setCurrentIdx(data.attempt.currentQuestionIndex || 0);
       setAnswers(data.attempt.answers || {});
       setStarted(true);
@@ -243,9 +240,6 @@ export function MockTestExamPage() {
     return () => clearInterval(timer);
   }, [started, attemptData]);
 
-  const speakingPending = isAxiosError(submitMutation.error) &&
-    submitMutation.error.response?.data?.code === 'MOCK_SPEAKING_SCORING';
-
   const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
   const currentQ = questions[currentIdx];
@@ -280,7 +274,16 @@ export function MockTestExamPage() {
         <div className="study-hero mx-4 w-full max-w-md p-6 text-center sm:p-10">
           <img src="/kangaroo/mock-test.svg" width="72" height="72" alt="" className="mx-auto mb-4" />
           <h1 className="font-display font-semibold text-2xl mb-2">Sẵn sàng thi thử?</h1>
-          <p className="text-sm text-gray-500 mb-6">Bài thi gồm Speaking, Writing, Reading và Listening. Thời gian: 3 giờ.</p>
+          <p className="mb-4 text-sm text-gray-600">
+            Speaking, Writing, Reading và Listening{test && `, ${test.questionCount} câu trong ${test.durationMinutes} phút`}. Hết giờ bài tự nộp.
+          </p>
+          {test && credits && !credits.unlimited && (
+            <p className={clsx('mb-6 rounded-lg px-4 py-3 text-left text-sm', credits.credits < test.creditsNeeded! ? 'bg-amber-50 text-amber-900' : 'bg-white text-gray-700')}>
+              Chấm đủ bài cần <b>{test.creditsNeeded} lượt AI</b>, bạn còn <b>{credits.credits}</b>.
+              {credits.credits < test.creditsNeeded! && ' Bạn vẫn thi được. Câu chưa đủ lượt được lưu lại để chấm sau.'}
+            </p>
+          )}
+          {startMutation.isError && <p role="alert" className="mb-4 text-sm text-red-700">{errorText(startMutation.error, 'Chưa mở được đề. Vui lòng thử lại.')}</p>}
           <Button variant="yellow" onClick={() => startMutation.mutate()} loading={startMutation.isPending} className="w-full py-3 text-base flex items-center justify-center gap-2">
             <span>Bắt đầu thi</span>
             <ArrowRight size={18} />
@@ -297,13 +300,13 @@ export function MockTestExamPage() {
       <header className="bg-white border-b border-gray-100 px-6 sm:px-8 h-[3.25rem] sm:h-14 flex items-center justify-between sticky top-0 z-50 shadow-sm">
         <BrandLogo theme="light" size="sm" />
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="text-sm text-gray-500 hidden sm:inline">Time remaining</span>
+          <span className="text-sm text-gray-500 hidden sm:inline">Còn lại</span>
           <span className={clsx('font-display font-semibold text-xl sm:text-2xl tabular-nums', timeLeft < 600 ? 'text-red-500' : 'text-brand-black')}>
             {fmt(timeLeft)}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setShowExitConfirm(true)}>Exit</Button>
+          <Button variant="ghost" size="sm" onClick={() => setShowExitConfirm(true)}>Thoát</Button>
         </div>
       </header>
 
@@ -338,6 +341,7 @@ export function MockTestExamPage() {
             <ExamQuestionBody
               key={currentQ.id}
               question={currentQ}
+              mockAttemptId={attemptData.id}
               currentAnswer={answers[currentQ.id]}
               onChange={(answer) => setAnswer(currentQ.id, answer)}
               goNext={goNext}
@@ -366,9 +370,7 @@ export function MockTestExamPage() {
         {(submitMutation.isError || exitError) && (
           <div role="alert" className="w-full text-sm text-red-700">
             {exitError && 'Chưa lưu được tiến trình. Bạn có thể thử thoát lại.'}
-            {submitMutation.isError && (speakingPending
-              ? 'Bài Speaking đang được chấm. Vui lòng thử nộp lại sau.'
-              : 'Chưa nộp được bài. Đáp án vẫn ở trên màn hình.')}
+            {submitMutation.isError && errorText(submitMutation.error, 'Chưa nộp được bài. Đáp án vẫn ở trên màn hình.')}
             {submitMutation.isError && <button type="button" onClick={submitExam} className="ml-2 font-semibold underline">Thử nộp lại</button>}
           </div>
         )}
@@ -405,60 +407,22 @@ export function MockTestExamPage() {
   );
 }
 
-// Câu hỏi thiếu dữ liệu bắt buộc theo từng dạng (lỗi content/crawl) — không phải
-// thứ người thi cần thấy, nên tự bỏ qua thay vì hiện lỗi hoặc màn hình trống.
-// Speaking tự có logic riêng (audioOnlySpeaking) trong ExamSpeakingSection nên bỏ qua ở đây.
-const QUESTIONS_NEEDING_OPTIONS = new Set([
-  'READING_MCQ_MULTIPLE_ANSWER', 'LISTENING_MCQ_MULTIPLE_ANSWER',
-  'READING_MCQ_SINGLE_ANSWER', 'LISTENING_MCQ_SINGLE_ANSWER',
-  'LISTENING_HIGHLIGHT_CORRECT_SUMMARY', 'LISTENING_SELECT_MISSING_WORD',
-]);
-const QUESTIONS_NEEDING_CONTENT = new Set([
-  'READING_RE_ORDER_PARAGRAPH', 'READING_FIB_R', 'READING_FIB_R_W',
-  'WRITING_ESSAY', 'WRITING_SUMMARIZE_WRITTEN_TEXT', 'LISTENING_HIGHLIGHT_INCORRECT_WORD',
-]);
-const SUPPORTED_TYPES = new Set([
-  'WRITING_ESSAY', 'WRITING_SUMMARIZE_WRITTEN_TEXT', 'LISTENING_SUMMARIZE_SPOKEN_TEXT',
-  'LISTENING_DICTATION', 'READING_MCQ_MULTIPLE_ANSWER', 'LISTENING_MCQ_MULTIPLE_ANSWER',
-  'READING_MCQ_SINGLE_ANSWER', 'LISTENING_MCQ_SINGLE_ANSWER', 'LISTENING_HIGHLIGHT_CORRECT_SUMMARY',
-  'LISTENING_SELECT_MISSING_WORD', 'READING_RE_ORDER_PARAGRAPH', 'READING_FIB_R', 'READING_FIB_R_W',
-  'LISTENING_FIB_L', 'LISTENING_HIGHLIGHT_INCORRECT_WORD',
-]);
-
-function isQuestionBroken(question: Question): boolean {
-  const { type } = question;
-  if (type.startsWith('SPEAKING_')) return false; // ExamSpeakingSection tự kiểm tra riêng
-  if (!SUPPORTED_TYPES.has(type)) return true; // dạng chưa hỗ trợ — cũng coi như lỗi, bỏ qua
-  if (type.startsWith('LISTENING_') && !question.audioUrl) return true;
-  if (QUESTIONS_NEEDING_OPTIONS.has(type) && (!question.options || question.options.length === 0)) return true;
-  if (QUESTIONS_NEEDING_CONTENT.has(type) && !question.content?.trim()) return true;
-  return false;
-}
-
 // ── Exam Question Renderer ─────────────────────────────────────────────────
-function ExamQuestionBody({ question, currentAnswer, onChange, goNext }: {
+function ExamQuestionBody({ question, mockAttemptId, currentAnswer, onChange, goNext }: {
   question: Question;
+  mockAttemptId: string;
   currentAnswer: any;
   onChange: (answer: any) => void;
   goNext: () => void;
 }) {
   const { type } = question;
-  const broken = isQuestionBroken(question);
-
-  React.useEffect(() => {
-    if (broken) goNext();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [broken]);
-
-  if (broken) {
-    return <div className="p-8 text-center text-gray-400 text-sm">Đang chuyển sang câu tiếp theo...</div>;
-  }
 
   // Speaking types - all use mic recorder with AI submission
   if (type.startsWith('SPEAKING_')) {
     return (
       <ExamSpeakingSection
         question={question}
+        mockAttemptId={mockAttemptId}
         currentAnswer={currentAnswer}
         onAnswered={onChange}
         goNext={goNext}
@@ -596,71 +560,36 @@ function ExamQuestionBody({ question, currentAnswer, onChange, goNext }: {
     );
   }
 
-  return (
-    <div className="p-8 text-center text-gray-400">
-      <div className="w-12 h-12 mx-auto mb-2 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
-        <Wrench size={22} />
-      </div>
-      <p className="text-sm font-medium text-gray-600">{type} - Đang hoàn thiện</p>
-    </div>
-  );
+  return null;
 }
 
 // ── Speaking Section ──────────────────────────────────────────────────────
-function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
+function ExamSpeakingSection({ question, mockAttemptId, currentAnswer, onAnswered, goNext }: {
   question: Question;
+  mockAttemptId: string;
   currentAnswer: any;
   onAnswered: (answer: any) => void;
   goNext: () => void;
 }) {
   const answered    = currentAnswer !== undefined;
-  const [submitting, setSubmitting] = React.useState(false);
   const showMic = !answered;
+  const upload = useMutation({
+    mutationFn: (r: { blob: Blob; duration: number }) => attemptsApi.submitSpeaking(question.id, r.blob, r.duration, mockAttemptId),
+    // Like the real exam: one take, then straight to the next item.
+    onSuccess: (sent) => { onAnswered({ attemptId: sent.id }); goNext(); },
+  });
+  const submitting = upload.isPending;
 
-  const { state, elapsed, audioUrl, startRecording, stopRecording, showConsentModal, acceptConsent, declineConsent } = useRecorder({
+  const { state, elapsed, audioUrl, micError, startRecording, stopRecording, showConsentModal, acceptConsent, declineConsent } = useRecorder({
     prepSeconds: 0,
     maxSeconds: question.responseTime || 40,
-    onStop: async (blob: Blob, duration: number) => {
-      setSubmitting(true);
-      try {
-        const result = await attemptsApi.submitSpeaking(question.id, blob, duration);
-        onAnswered({ attemptId: result.id });
-      } catch {
-        onAnswered({ attemptId: null }); // offline fallback
-      } finally {
-        setSubmitting(false);
-        // Giống phòng thi thật: nộp xong câu này thì qua câu tiếp theo luôn, không cho ghi lại.
-        goNext();
-      }
-    },
+    onStop: (blob: Blob, duration: number) => upload.mutate({ blob, duration }),
   });
 
   const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   const isReadAloud    = question.type === 'SPEAKING_READ_ALOUD';
   const isDescribeImage = question.type === 'SPEAKING_DESCRIBE_IMAGE';
   const hasAudio = !isReadAloud && !isDescribeImage && question.audioUrl;
-  /** Giống phòng thi PTE: chỉ nghe, không đọc transcript thay cho audio. */
-  const audioOnlySpeaking = new Set<string>([
-    'SPEAKING_REPEAT_SENTENCE',
-    'SPEAKING_RETELL_LECTURE',
-    'SPEAKING_ANSWER_SHORT_QUESTION',
-    'SPEAKING_SUMMARISE_GROUP_DISCUSSION',
-  ]);
-  const hideTranscriptAsReading = audioOnlySpeaking.has(question.type);
-  // Câu hỏi thiếu dữ liệu bắt buộc (audioUrl) — nội dung lỗi của admin/crawl, không
-  // phải thứ người thi cần thấy. Tự động bỏ qua sang câu tiếp theo thay vì hiện lỗi.
-  const isBrokenQuestion = !isReadAloud && !isDescribeImage && !hasAudio && hideTranscriptAsReading;
-
-  React.useEffect(() => {
-    if (isBrokenQuestion && !answered) goNext();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isBrokenQuestion, answered]);
-
-  if (isBrokenQuestion) {
-    return (
-      <div className="p-8 text-center text-gray-400 text-sm">Đang chuyển sang câu tiếp theo...</div>
-    );
-  }
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
@@ -691,13 +620,7 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
 
       {hasAudio && <AudioPlayer src={question.audioUrl} countdownSeconds={5} showSpeedControl />}
 
-      {!isReadAloud && !isDescribeImage && !hasAudio && hideTranscriptAsReading && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-5 sm:px-6 text-center space-y-2">
-          <p className="text-sm sm:text-base font-bold text-amber-900">Chưa có bản ghi âm cho câu này</p>
-        </div>
-      )}
-
-      {!isReadAloud && !isDescribeImage && !hasAudio && question.content && !hideTranscriptAsReading && (
+      {!isReadAloud && !isDescribeImage && !hasAudio && question.content && (
         <div className="bg-gray-50 rounded-lg p-4 sm:p-5 border border-gray-200">
           <p className="text-[15px] sm:text-base text-gray-800 leading-relaxed">{question.content}</p>
         </div>
@@ -727,13 +650,20 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
                 <Square size={22} className="text-red-500 fill-red-500" />
               </button>
             )}
-            {(state === 'stopped' || submitting) && (
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin inline-block" />
-                {submitting ? 'Đang gửi...' : 'Đang xử lý...'}
+            {submitting && (
+              <div role="status" className="flex items-center gap-2 text-sm text-gray-600">
+                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent" />
+                Đang gửi bản ghi…
               </div>
             )}
           </div>
+          {micError && <p role="alert" className="text-sm text-red-700">{micError}</p>}
+          {upload.isError && (
+            <div role="alert" className="flex flex-wrap items-center justify-center gap-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+              {errorText(upload.error, 'Chưa gửi được bản ghi.')} Bản ghi vẫn còn ở đây.
+              <Button size="sm" onClick={() => upload.mutate(upload.variables)}><RotateCcw size={14} /> Gửi lại</Button>
+            </div>
+          )}
           {audioUrl && state === 'stopped' && !submitting && (
             <audio controls src={audioUrl} className="w-full h-8 mt-1" />
           )}
@@ -744,7 +674,7 @@ function ExamSpeakingSection({ question, currentAnswer, onAnswered, goNext }: {
             <div className="w-10 h-10 rounded-full bg-green-50 border border-green-400 flex items-center justify-center text-green-600">
               <CheckCircle2 size={20} />
             </div>
-            <span className="text-sm font-bold text-green-600">Đã ghi âm — đang chuyển câu tiếp theo...</span>
+            <span className="text-sm font-bold text-green-600">Đã gửi bản ghi</span>
           </div>
         </div>
       )}

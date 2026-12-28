@@ -2,7 +2,6 @@ import { Question } from "../../../types";
 import { MicSection } from "../shared/MicSection";
 import { PracticeContentFrame, PracticeStepHint } from "../shared/PracticeContentFrame";
 import { SpeakingPromptAudio } from "../shared/SpeakingPromptAudio";
-import { getMaxScore } from "../../../constants/scoring";
 import { ImageOff, Lightbulb } from "lucide-react";
 
 export function DescribeImage({ question }: { question: Question }) {
@@ -55,7 +54,6 @@ export function DescribeImage({ question }: { question: Question }) {
             maxSeconds={question.responseTime || 40}
             label="Xem hình ở trên, rồi chạm mic vàng; hoặc chờ hết đếm ngược sẽ tự ghi."
             wordComparisonStatus="disabled"
-            maxScore={getMaxScore(question.type)}
           />
         </div>
       </div>

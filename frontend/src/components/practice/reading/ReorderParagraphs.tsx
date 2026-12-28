@@ -1,8 +1,8 @@
 import React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Question } from "../../../types";
 import { Button } from "../../ui";
-import { attemptsApi } from "../../../api";
+import { useScoring } from "../../../hooks/useScoring";
+import { ScoreResult } from "../shared/ScoreResult";
 import { PracticeContentFrame } from "../shared/PracticeContentFrame";
 import { CheckCircle2 } from "lucide-react";
 
@@ -10,22 +10,8 @@ export function ReorderParagraphs({ question }: { question: Question }) {
   const options: { label: string; text: string }[] = question.options || [];
   const [source, setSource] = React.useState(options);
   const [target, setTarget] = React.useState<typeof options>([]);
-  const [submitted, setSubmitted] = React.useState(false);
-  const [result, setResult] = React.useState<any>(null);
-  const qc = useQueryClient();
-
-  const submitMutation = useMutation({
-    mutationFn: () =>
-      attemptsApi.submitText({
-        questionId: question.id,
-        selectedAnswers: target.map((t) => t.label),
-      }),
-    onSuccess: (data) => {
-      setSubmitted(true);
-      if (data.status === "SCORED") setResult(data);
-      qc.invalidateQueries({ queryKey: ["attempts", question.id] });
-    },
-  });
+  const scoring = useScoring(question.id);
+  const submitted = scoring.sent || scoring.submitting;
 
   const moveToTarget = (item: (typeof options)[0]) => {
     if (submitted) return;
@@ -96,14 +82,14 @@ export function ReorderParagraphs({ question }: { question: Question }) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => submitMutation.mutate()}
-          disabled={target.length === 0 || submitted || submitMutation.isPending}
+          onClick={() => scoring.submit({ selectedAnswers: target.map((t) => t.label) })}
+          disabled={target.length === 0 || submitted}
         >
           Chấm điểm
         </Button>
       </div>
 
-      {submitted && question.correctAnswer && (
+      {scoring.sent && question.correctAnswer && (
         <div className="mt-3 bg-green-50 rounded-lg p-4 border border-green-100">
           <p className="text-xs font-semibold uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -125,11 +111,7 @@ export function ReorderParagraphs({ question }: { question: Question }) {
         </div>
       )}
 
-      {result?.status === "SCORED" && (
-        <div className="mt-3 bg-gray-50 rounded-lg p-3">
-          <p className="text-sm font-bold text-brand-orange">{result.feedback}</p>
-        </div>
-      )}
+      <ScoreResult scoring={scoring} />
     </PracticeContentFrame>
   );
 }

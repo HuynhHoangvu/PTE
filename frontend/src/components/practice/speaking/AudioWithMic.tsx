@@ -7,13 +7,7 @@ import { SpeakingPromptAudio } from "../shared/SpeakingPromptAudio";
 import { SpeakableText } from "../shared/SpeakableText";
 import { MessageSquare, Users } from "lucide-react";
 
-export function AudioWithMic({
-  question,
-  maxScore = 90,
-}: {
-  question: Question;
-  maxScore?: number;
-}) {
+export function AudioWithMic({ question }: { question: Question }) {
   // readyToRecord = true khi không có audio HOẶC audio đã phát xong
   const [audioEnded, setAudioEnded] = React.useState(!question.audioUrl);
 
@@ -109,7 +103,6 @@ export function AudioWithMic({
             ? "Hệ thống tự đếm ngược rồi ghi âm · bấm mic để ghi ngay"
             : "Bấm mic để ghi ngay · hoặc chờ audio kết thúc sẽ tự động bắt đầu"
         }
-        maxScore={maxScore}
         wordComparisonStatus="disabled"
         suggestedAnswer={
           question.suggestedAnswer ||

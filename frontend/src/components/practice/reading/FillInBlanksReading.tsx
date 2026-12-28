@@ -1,8 +1,8 @@
 import React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { Question } from "../../../types";
-import { attemptsApi } from "../../../api";
+import { useScoring } from "../../../hooks/useScoring";
+import { ScoreResult } from "../shared/ScoreResult";
 import { parseReadingFibDrag } from "../../../utils/readingFibDrag";
 import { PracticeContentFrame } from "../shared/PracticeContentFrame";
 import { X, Trash2, Check, CheckCircle2 } from "lucide-react";
@@ -88,14 +88,10 @@ export function FillInBlanksReading({ question }: { question: Question }) {
 
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [available, setAvailable] = React.useState<string[]>(allChoices);
-  const [submitted, setSubmitted] = React.useState(false);
-  const [result, setResult] = React.useState<any>(null);
+  const scoring = useScoring(question.id);
+  const submitted = scoring.sent || scoring.submitting;
+  const fibDetails = (scoring.result?.scoreBreakdown?.details || {}) as Record<string, boolean>;
   const [activeBlank, setActiveBlank] = React.useState<string | null>(null);
-  const qc = useQueryClient();
-
-  const fibDetails = (result?.scoreBreakdown?.details || {}) as Record<string, boolean>;
-  const fibTotal = Object.keys(fibDetails).length;
-  const fibCorrect = Object.values(fibDetails).filter(Boolean).length;
 
   const fillBlank = (blankId: string, word: string) => {
     if (submitted) return;
@@ -118,16 +114,6 @@ export function FillInBlanksReading({ question }: { question: Question }) {
     if (submitted) return;
     setActiveBlank(blankId);
   };
-
-  const submitMutation = useMutation({
-    mutationFn: () =>
-      attemptsApi.submitText({ questionId: question.id, selectedAnswers: answers }),
-    onSuccess: (data) => {
-      setSubmitted(true);
-      if (data.status === "SCORED") setResult(data);
-      qc.invalidateQueries({ queryKey: ["attempts", question.id] });
-    },
-  });
 
   const totalBlanks = segments.filter((s) => s.isBlank).length;
   const filledBlanks = Object.keys(answers).length;
@@ -201,26 +187,21 @@ export function FillInBlanksReading({ question }: { question: Question }) {
       {/* Submit button */}
       {!submitted && (
         <button
-          onClick={() => submitMutation.mutate()}
-          disabled={filledBlanks === 0 || submitMutation.isPending}
+          onClick={() => scoring.submit({ selectedAnswers: answers })}
+          disabled={filledBlanks === 0}
           className={clsx(
             "w-full py-3.5 rounded-lg font-bold text-sm transition-all active:scale-[0.97]",
-            filledBlanks > 0 && !submitMutation.isPending
+            filledBlanks > 0
               ? "bg-brand-gold text-white "
               : "bg-gray-100 text-gray-400 cursor-not-allowed"
           )}
         >
-          {submitMutation.isPending
-            ? <span className="flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/60 border-t-white rounded-full animate-spin" />
-                Đang chấm điểm...
-              </span>
-            : `Chấm điểm ${filledBlanks}/${totalBlanks} ô đã điền`}
+          {`Chấm điểm ${filledBlanks}/${totalBlanks} ô đã điền`}
         </button>
       )}
 
       {/* Correct answers after submit */}
-      {submitted && question.correctAnswer && (
+      {scoring.sent && question.correctAnswer && (
         <div className="bg-green-50 border border-green-100 rounded-lg px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -237,13 +218,7 @@ export function FillInBlanksReading({ question }: { question: Question }) {
         </div>
       )}
 
-      {result?.status === "SCORED" && (
-        <div className="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center">
-          <p className="font-display font-semibold text-2xl text-amber-900">{fibCorrect}/{fibTotal}</p>
-          <p className="text-xs text-amber-700 font-medium">ô đúng</p>
-          {result.feedback && <p className="text-sm text-amber-800 mt-2">{result.feedback}</p>}
-        </div>
-      )}
+      <ScoreResult scoring={scoring} />
 
       {/* Bottom Sheet */}
       {activeBlank && (

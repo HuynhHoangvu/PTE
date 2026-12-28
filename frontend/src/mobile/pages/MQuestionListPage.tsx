@@ -10,7 +10,7 @@ import { getQuestionListPreview } from "../../utils/questionListPreview";
 import { MobileBackHeader } from "../layout/MobileShell";
 
 const PAGE_SIZE = 20;
-type ListedQuestion = Question & { latestScore?: number | null; position?: number };
+type ListedQuestion = Question & { latestScore?: number | null; latestMaxScore?: number | null; position?: number };
 type QuestionPage = { data: ListedQuestion[]; total: number };
 
 function QuestionList({ mobile }: { mobile: boolean }) {
@@ -107,7 +107,7 @@ function QuestionList({ mobile }: { mobile: boolean }) {
                       <span className="block font-semibold">{numberLabel && <>{numberLabel} · </>}{title}</span>
                       <span className="mt-0.5 block text-xs text-gray-600" title={question.code}>{difficulty}</span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-brand-gold">{score != null ? `${score} ${vi ? "đ" : "pts"}` : (vi ? "Chưa luyện" : "Not attempted")}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-brand-gold">{score != null ? (question.latestMaxScore ? `${score}/${question.latestMaxScore}` : "—") : (vi ? "Chưa luyện" : "Not attempted")}</span>
                     <ChevronRight size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
                   </Link>
                 </li>

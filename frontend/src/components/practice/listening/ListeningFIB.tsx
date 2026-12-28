@@ -1,8 +1,8 @@
 import React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Question } from "../../../types";
 import { AudioPlayer, Button } from "../../ui";
-import { attemptsApi } from "../../../api";
+import { useScoring } from "../../../hooks/useScoring";
+import { ScoreResult } from "../shared/ScoreResult";
 import { parseListeningFibSegments } from "../../../utils/listeningFibSegments";
 import { PracticeContentFrame } from "../shared/PracticeContentFrame";
 import { CheckCircle2 } from "lucide-react";
@@ -11,26 +11,8 @@ export function ListeningFIB({ question }: { question: Question }) {
   const segments = parseListeningFibSegments(question);
 
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
-  const [submitted, setSubmitted] = React.useState(false);
-  const [result, setResult] = React.useState<any>(null);
-  const qc = useQueryClient();
-  const fibDetails = (result?.scoreBreakdown?.details || {}) as Record<string, boolean>;
-  const fibTotal = Object.keys(fibDetails).length;
-  const fibCorrect = Object.values(fibDetails).filter(Boolean).length;
-
-  const submitMutation = useMutation({
-    mutationFn: () =>
-      attemptsApi.submitText({
-        questionId: question.id,
-        selectedAnswers: answers,
-      }),
-    onSuccess: (data) => {
-      setSubmitted(true);
-      if (data.status === "SCORED") setResult(data);
-      qc.invalidateQueries({ queryKey: ["attempts", question.id] });
-    },
-  });
-
+  const scoring = useScoring(question.id);
+  const submitted = scoring.sent || scoring.submitting;
   let blankSeq = 0;
   return (
     <PracticeContentFrame stepHint="Nghe audio → Gõ từ vào chỗ trống">
@@ -62,14 +44,14 @@ export function ListeningFIB({ question }: { question: Question }) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => submitMutation.mutate()}
+          onClick={() => scoring.submit({ selectedAnswers: answers })}
           disabled={submitted}
         >
           Chấm điểm
         </Button>
       </div>
 
-      {submitted && question.correctAnswer && (
+      {scoring.sent && question.correctAnswer && (
         <div className="mt-4 bg-green-50 border border-green-100 rounded-lg px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-green-600 mb-2 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -89,16 +71,7 @@ export function ListeningFIB({ question }: { question: Question }) {
         </div>
       )}
 
-      {result?.status === "SCORED" && (
-        <div className="bg-gray-50 rounded-lg p-3">
-          {fibTotal > 0 && (
-            <p className="text-sm font-semibold text-brand-orange mb-1">
-              Điểm: {fibCorrect}/{fibTotal} blanks
-            </p>
-          )}
-          <p className="text-sm font-bold text-brand-orange">{result.feedback}</p>
-        </div>
-      )}
+      <ScoreResult scoring={scoring} />
     </PracticeContentFrame>
   );
 }

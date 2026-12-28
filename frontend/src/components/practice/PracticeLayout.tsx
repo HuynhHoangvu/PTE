@@ -2,11 +2,13 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { questionsApi, attemptsApi } from '../../api';
-import { Question, QUESTION_TYPE_LABELS } from '../../types';
-import { Button, QuestionListDrawer, AnalysisTable } from '../ui';
+import { QUESTION_TYPE_LABELS } from '../../types';
+import { Button, QuestionListDrawer } from '../ui';
 import { clsx } from 'clsx';
 import { Bookmark, List, GraduationCap } from 'lucide-react';
-import { DETERMINISTIC_TYPES, getPracticeDisplayMax, normalizeHistoryScore } from '../../constants/scoring';
+import { isWaiting } from '../../hooks/useScoring';
+import { AttemptHistory } from './AttemptHistory';
+import { QuestionBody } from './QuestionBody';
 import { getExamInstruction } from '../../constants/examInstructions';
 
 function useBookmark(questionId: string) {
@@ -32,12 +34,7 @@ function useBookmark(questionId: string) {
   return { bookmarked, toggle };
 }
 
-interface PracticeLayoutProps {
-  questionId: string;
-  children: (question: Question, attempts: any[]) => React.ReactNode;
-}
-
-export function PracticeLayout({ questionId, children }: PracticeLayoutProps) {
+export function PracticeLayout({ questionId }: { questionId: string }) {
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [page, setPage] = React.useState(1);
@@ -54,10 +51,7 @@ export function PracticeLayout({ questionId, children }: PracticeLayoutProps) {
     queryKey: ['attempts', questionId],
     queryFn: () => attemptsApi.getByQuestion(questionId),
     enabled: !!questionId,
-    refetchInterval: (data: any) => {
-      const hasScoring = data?.some?.((a: any) => a.status === 'SCORING');
-      return hasScoring ? 2000 : false;
-    },
+    refetchInterval: (q) => (q.state.data?.some(isWaiting) ? 3000 : false),
   });
 
   const { data: questionList } = useQuery({
@@ -104,19 +98,6 @@ export function PracticeLayout({ questionId, children }: PracticeLayoutProps) {
 
   const skillPath = question.skill.toLowerCase();
   const attempts = attemptsData || [];
-
-  const isDeterministic = DETERMINISTIC_TYPES.has(question.type);
-  const qMax = getPracticeDisplayMax(question);
-
-  const analysisRows = attempts.map((a: any) => ({
-    id: a.id,
-    timer: new Date(a.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }),
-    status: a.status,
-    score: normalizeHistoryScore(a.totalScore, question.type),
-    scoreMax: isDeterministic ? undefined : qMax,
-    feedback: isDeterministic ? a.feedback : undefined,
-    createdAt: a.createdAt,
-  }));
 
   return (
     <div className="min-h-screen bg-brand-cream">
@@ -216,11 +197,11 @@ export function PracticeLayout({ questionId, children }: PracticeLayoutProps) {
           </div>
 
           {/* Question Content */}
-          {children(question, attempts)}
+          <QuestionBody key={question.id} question={question} />
         </div>
 
         {/* Analysis Section */}
-        <AnalysisTable rows={analysisRows} />
+        <AttemptHistory attempts={attempts} />
       </div>
 
       {/* ── MOBILE BOTTOM NAV BAR ─────────────────────────────────── */}
@@ -264,7 +245,7 @@ export function PracticeLayout({ questionId, children }: PracticeLayoutProps) {
           .map((q: any) => ({
             id: q.id, code: q.code, title: q.title,
             level: q.level, isTrending: q.isTrending, isRepeated: q.isRepeated,
-            userScore: q.userScore,
+            latestScore: q.latestScore, latestMaxScore: q.latestMaxScore,
           }))}
         currentCode={question.code}
         onSelect={(id) => navigate(`/question/${id}`)}

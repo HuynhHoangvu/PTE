@@ -1,9 +1,9 @@
 import React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { Question } from "../../../types";
 import { Button } from "../../ui";
-import { attemptsApi } from "../../../api";
+import { useScoring } from "../../../hooks/useScoring";
+import { ScoreResult } from "../shared/ScoreResult";
 import { PracticeContentFrame } from "../shared/PracticeContentFrame";
 import { Check, X } from "lucide-react";
 
@@ -15,9 +15,8 @@ export function MCQuestion({
   multiple?: boolean;
 }) {
   const [selected, setSelected] = React.useState<string[]>([]);
-  const [submitted, setSubmitted] = React.useState(false);
-  const [result, setResult] = React.useState<any>(null);
-  const qc = useQueryClient();
+  const scoring = useScoring(question.id);
+  const submitted = scoring.sent || scoring.submitting;
   const options: { label: string; text: string }[] = question.options || [];
 
   const toggle = (label: string) => {
@@ -31,24 +30,8 @@ export function MCQuestion({
     }
   };
 
-  const submitMutation = useMutation({
-    mutationFn: () =>
-      attemptsApi.submitText({
-        questionId: question.id,
-        selectedAnswers: multiple ? selected : selected[0],
-      }),
-    onSuccess: (data) => {
-      setSubmitted(true);
-      if (data.status === "SCORED") setResult(data);
-      qc.invalidateQueries({ queryKey: ["attempts", question.id] });
-    },
-  });
-
-  const correctAnswers: string[] = Array.isArray(question.correctAnswer)
-    ? question.correctAnswer.filter((x: any) => typeof x === "string")
-    : typeof question.correctAnswer === "string"
-      ? [question.correctAnswer]
-      : [];
+  const key = question.correctAnswer?.label ?? question.correctAnswer;
+  const correctAnswers: string[] = (Array.isArray(key) ? key : [key]).filter((x) => typeof x === "string");
 
   return (
     <PracticeContentFrame
@@ -139,18 +122,14 @@ export function MCQuestion({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => submitMutation.mutate()}
-            disabled={selected.length === 0 || submitMutation.isPending}
+            onClick={() => scoring.submit({ selectedAnswers: multiple ? selected : selected[0] })}
+            disabled={selected.length === 0}
           >
-            {submitMutation.isPending ? "Đang chấm…" : "Chấm điểm"}
+            {"Chấm điểm"}
           </Button>
         </div>
       )}
-      {result?.status === "SCORED" && (
-        <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
-          <p className="text-sm font-bold text-brand-orange">{result.feedback}</p>
-        </div>
-      )}
+      <ScoreResult scoring={scoring} />
     </PracticeContentFrame>
   );
 }

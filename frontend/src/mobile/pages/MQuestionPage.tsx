@@ -2,28 +2,14 @@ import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { questionsApi, attemptsApi } from "../../api";
-import { Question, QUESTION_TYPE_LABELS } from "../../types";
+import { QUESTION_TYPE_LABELS } from "../../types";
 import { MobileBackHeader } from "../layout/MobileShell";
-import { MBadge, MErrorState, MSkeletonQuestion, MCompletionToast } from "../ui";
-import { getPracticeDisplayMax, normalizeHistoryScore, DETERMINISTIC_TYPES } from "../../constants/scoring";
-import {
-  ReadAloud,
-  RepeatSentence,
-  AudioWithMic,
-  DescribeImage,
-  SummarizeWrittenText,
-  WriteEssay,
-  MCQuestion,
-  ReorderParagraphs,
-  FillInBlanksReading,
-  FillInBlanksRW,
-  ListeningFIB,
-  HighlightIncorrectWords,
-  AudioTextAnswer,
-} from "../../components/practice/QuestionTypes";
-import { AudioPlayer, AnalysisTable } from "../../components/ui";
+import { MBadge, MErrorState, MSkeletonQuestion } from "../ui";
+import { isWaiting } from "../../hooks/useScoring";
+import { AttemptHistory } from "../../components/practice/AttemptHistory";
+import { QuestionBody } from "../../components/practice/QuestionBody";
 import { clsx } from "clsx";
-import { Bookmark, Flame, Repeat, Lightbulb, Wrench } from "lucide-react";
+import { Bookmark, Flame, Repeat, Lightbulb } from "lucide-react";
 
 // ── Bookmark hook ──────────────────────────────────────────────────────────────
 function useBookmark(questionId: string) {
@@ -53,109 +39,11 @@ function useBookmark(questionId: string) {
   return { bookmarked, toggle };
 }
 
-// ── Question body (reuses existing components) ─────────────────────────────────
-function QuestionBody({ question, attempts, onSubmit }: { question: Question; attempts: any[]; onSubmit?: () => void }) {
-  void onSubmit; // available for future per-type submit callbacks
-  const { type } = question;
-
-  if (type === "SPEAKING_READ_ALOUD")
-    return <ReadAloud question={question} attempts={attempts} />;
-  if (type === "SPEAKING_REPEAT_SENTENCE")
-    return <RepeatSentence question={question} />;
-  if (type === "SPEAKING_ANSWER_SHORT_QUESTION")
-    return <AudioWithMic question={question} maxScore={getPracticeDisplayMax(question)} />;
-  if (
-    type === "SPEAKING_RETELL_LECTURE" ||
-    type === "SPEAKING_SUMMARISE_GROUP_DISCUSSION" ||
-    type === "SPEAKING_RESPOND_TO_SITUATION"
-  )
-    return <AudioWithMic question={question} maxScore={getPracticeDisplayMax(question)} />;
-  if (type === "SPEAKING_DESCRIBE_IMAGE")
-    return <DescribeImage question={question} />;
-
-  if (type === "WRITING_SUMMARIZE_WRITTEN_TEXT")
-    return <SummarizeWrittenText question={question} />;
-  if (type === "WRITING_ESSAY")
-    return <WriteEssay question={question} />;
-
-  if (type === "READING_FIB_R_W")
-    return <FillInBlanksRW question={question} />;
-  if (type === "READING_FIB_R")
-    return <FillInBlanksReading question={question} />;
-
-  if (type === "READING_MCQ_MULTIPLE_ANSWER" || type === "LISTENING_MCQ_MULTIPLE_ANSWER") {
-    if (type === "LISTENING_MCQ_MULTIPLE_ANSWER") {
-      return (
-        <div className="space-y-3 sm:space-y-4 pt-1">
-          <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-2 sm:p-3 mx-3 sm:mx-5">
-            <AudioPlayer src={question.audioUrl} countdownSeconds={7} showSpeedControl />
-          </div>
-          <MCQuestion question={question} multiple />
-        </div>
-      );
-    }
-    return <MCQuestion question={question} multiple />;
-  }
-
-  if (
-    type === "READING_MCQ_SINGLE_ANSWER" ||
-    type === "LISTENING_MCQ_SINGLE_ANSWER" ||
-    type === "LISTENING_HIGHLIGHT_CORRECT_SUMMARY" ||
-    type === "LISTENING_SELECT_MISSING_WORD"
-  ) {
-    const withAudio = type.startsWith("LISTENING_");
-    const hideListeningStem =
-      type === "LISTENING_HIGHLIGHT_CORRECT_SUMMARY" || type === "LISTENING_SELECT_MISSING_WORD";
-    const qForMCQ =
-      withAudio && hideListeningStem
-        ? { ...question, content: undefined, title: undefined }
-        : question;
-    return (
-      <div className="space-y-3 sm:space-y-4 pt-1">
-        {withAudio && (
-          <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-2 sm:p-3 mx-3 sm:mx-5">
-            <AudioPlayer src={question.audioUrl} countdownSeconds={7} showSpeedControl />
-          </div>
-        )}
-        <MCQuestion question={qForMCQ as typeof question} multiple={false} />
-      </div>
-    );
-  }
-
-  if (type === "READING_RE_ORDER_PARAGRAPH")
-    return <ReorderParagraphs question={question} />;
-  if (type === "LISTENING_FIB_L")
-    return <ListeningFIB question={question} />;
-  if (type === "LISTENING_HIGHLIGHT_INCORRECT_WORD")
-    return <HighlightIncorrectWords question={question} />;
-  if (type === "LISTENING_DICTATION")
-    return <AudioTextAnswer question={question} />;
-  if (type === "LISTENING_SUMMARIZE_SPOKEN_TEXT")
-    return <AudioTextAnswer question={question} minWords={50} maxWords={70} maxScore={12} />;
-
-  return (
-    <div className="p-8 text-center text-gray-400">
-      <div className="w-12 h-12 mx-auto mb-3 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
-        <Wrench size={24} />
-      </div>
-      <p className="font-semibold text-gray-600">Dạng bài đang phát triển</p>
-      <p className="text-xs text-gray-400 mt-1">{type}</p>
-    </div>
-  );
-}
-
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function MQuestionPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { bookmarked, toggle: toggleBookmark } = useBookmark(id || "");
-  const [showCompletion, setShowCompletion] = React.useState(false);
-
-  const handleSubmitFeedback = React.useCallback(() => {
-    setShowCompletion(true);
-    setTimeout(() => setShowCompletion(false), 2500);
-  }, []);
-
   const { data: question, isLoading, isError } = useQuery({
     queryKey: ["question", id],
     queryFn: () => questionsApi.getOne(id!),
@@ -166,10 +54,7 @@ export default function MQuestionPage() {
     queryKey: ["attempts", id],
     queryFn: () => attemptsApi.getByQuestion(id!),
     enabled: !!id,
-    refetchInterval: (data: any) => {
-      const hasScoring = data?.some?.((a: any) => a.status === "SCORING");
-      return hasScoring ? 2000 : false;
-    },
+    refetchInterval: (q) => (q.state.data?.some(isWaiting) ? 3000 : false),
   });
 
   const { data: prevQ } = useQuery({
@@ -234,28 +119,8 @@ export default function MQuestionPage() {
   const skillPath = question.skill.toLowerCase();
   const attempts = attemptsData || [];
 
-  const isDeterministic = DETERMINISTIC_TYPES.has(question.type);
-  const qMax = getPracticeDisplayMax(question);
-
-  const analysisRows = attempts.map((a: any) => ({
-    id: a.id,
-    timer: new Date(a.createdAt).toLocaleString("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      day: "2-digit",
-      month: "2-digit",
-    }),
-    status: a.status,
-    score: normalizeHistoryScore(a.totalScore, question.type),
-    scoreMax: isDeterministic ? undefined : qMax,
-    feedback: isDeterministic ? a.feedback : undefined,
-    createdAt: a.createdAt,
-  }));
-
   return (
     <div className="mobile-page-full bg-brand-cream">
-      <MCompletionToast visible={showCompletion} />
-
       {/* Practice header */}
       <MobileBackHeader
         title={QUESTION_TYPE_LABELS[question.type as keyof typeof QUESTION_TYPE_LABELS]}
@@ -306,18 +171,11 @@ export default function MQuestionPage() {
               </MBadge>
             )}
           </div>
-          <QuestionBody question={question} attempts={attempts} onSubmit={handleSubmitFeedback} />
+          <QuestionBody key={question.id} question={question} />
         </div>
 
         {/* Attempt history */}
-        {analysisRows.length > 0 && (
-          <div className="px-4 mt-4">
-            <p className="m-section-label">Lịch sử luyện tập</p>
-            <div className="m-card rounded-lg overflow-hidden">
-              <AnalysisTable rows={analysisRows} />
-            </div>
-          </div>
-        )}
+        <div className="mt-4 px-4"><AttemptHistory attempts={attempts} /></div>
 
         {/* Tips */}
         {question.tips && (

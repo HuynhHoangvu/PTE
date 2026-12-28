@@ -24,6 +24,7 @@ export interface Question {
   options?: any;
   correctAnswer?: any;
   suggestedAnswer?: string;
+  transcript?: string;
   tips?: string;
   level: 'Easy' | 'Medium' | 'Hard';
   isTrending: boolean;
@@ -32,22 +33,46 @@ export interface Question {
   responseTime: number;
   minWords?: number;
   maxWords?: number;
-  userScore?: number;
 }
+
+export type AttemptStatus = 'PENDING' | 'SCORING' | 'SCORED' | 'ERROR' | 'UNSCORED';
+
+export interface ContentEvidence { quotes?: string[]; covered?: string[]; missed?: string[]; reason?: string; needsReview?: boolean }
 
 export interface Attempt {
   id: string;
   questionId: string;
-  userId: string;
-  audioUrl?: string;
-  textAnswer?: string;
+  textAnswer?: string | null;
   selectedAnswers?: any;
-  totalScore?: number;
-  scoreBreakdown?: Record<string, number>;
-  feedback?: string;
-  transcription?: string;
-  status: 'PENDING' | 'SCORING' | 'SCORED' | 'ERROR';
+  totalScore?: number | null;
+  /** Null for old attempts whose scale is unknown. */
+  maxScore?: number | null;
+  scoreRatio?: number | null;
+  scoreBreakdown?: Record<string, any> | null;
+  scoredBy?: 'code' | 'ai' | 'offline' | 'human' | null;
+  evidence?: Record<string, any> | null;
+  feedback?: string | null;
+  tutorTip?: string | null;
+  wordErrors?: { word: string; issue: string; tip: string }[] | null;
+  vocabSuggestions?: { original: string; better: string; reason: string }[] | null;
+  transcription?: string | null;
+  status: AttemptStatus;
   duration?: number;
+  createdAt: string;
+}
+
+export interface CreditPack { id: string; name: string; credits: number; amountVnd: number; isActive: boolean; sortOrder: number }
+
+export interface LedgerEntry { id: string; delta: number; balance: number; reason: string; note?: string | null; createdAt: string }
+
+export interface Payment {
+  id: string;
+  planName: string;
+  credits?: number | null;
+  amountVnd: number;
+  transferContent: string;
+  status: 'pending' | 'verified' | 'rejected';
+  adminNote?: string | null;
   createdAt: string;
 }
 
@@ -72,19 +97,58 @@ export interface MockTest {
   sections: { speaking: string[]; writing: string[]; reading: string[]; listening: string[] };
   durationMinutes: number;
   updatedYear?: string;
+  questionCount?: number;
+  creditsNeeded?: number;
 }
+
+export type SkillScores = Record<'speaking' | 'writing' | 'reading' | 'listening', number | null>;
 
 export interface MockTestAttempt {
   id: string;
   mockTestId: string;
+  mockTest?: { id: string; code: string; title: string };
   status: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
-  currentQuestionIndex: number;
-  totalScore?: number;
-  sectionScores?: { speaking: number; writing: number; reading: number; listening: number };
-  timeRemainingSeconds?: number;
+  /** Null until every item has a score. */
+  totalScore?: number | null;
+  sectionScores?: SkillScores | null;
   startedAt?: string;
   completedAt?: string;
+  createdAt: string;
 }
+
+export interface MockItem {
+  questionId: string;
+  code: string;
+  type: QuestionType;
+  skill: QuestionSkill;
+  title?: string | null;
+  needsAi: boolean;
+  attemptId: string | null;
+  status: 'SCORED' | 'SCORING' | 'UNSCORED' | 'ERROR' | 'UNANSWERED' | 'EXCLUDED';
+  totalScore: number | null;
+  maxScore: number | null;
+  ratio: number | null;
+}
+
+export interface MockResult {
+  items: MockItem[];
+  scores: SkillScores & { overall: number | null };
+  partialSkills: string[];
+  complete: boolean;
+  counts: { scoring: number; unscored: number; failed: number; unanswered: number; excluded: number };
+}
+
+export const TRAIT_LABELS: Record<string, string> = {
+  content: 'Nội dung',
+  form: 'Hình thức',
+  structure: 'Phát triển ý',
+  grammar: 'Ngữ pháp',
+  linguistic: 'Diễn đạt',
+  vocabulary: 'Từ vựng',
+  spelling: 'Chính tả',
+  pronunciation: 'Phát âm',
+  fluency: 'Trôi chảy',
+};
 
 // Label maps
 export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {

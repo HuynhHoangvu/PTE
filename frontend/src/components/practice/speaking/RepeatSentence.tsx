@@ -5,7 +5,6 @@ import { MicSection } from "../shared/MicSection";
 import { PracticeContentFrame } from "../shared/PracticeContentFrame";
 import { SpeakingPromptAudio } from "../shared/SpeakingPromptAudio";
 import { repeatSentenceReferenceText } from "../shared/WordComparison";
-import { getMaxScore } from "../../../constants/scoring";
 
 export function RepeatSentence({ question }: { question: Question }) {
   type Phase = "idle" | "speaking" | "ready";
@@ -134,7 +133,6 @@ export function RepeatSentence({ question }: { question: Question }) {
           maxSeconds={question.responseTime || 15}
           label="Lặp lại câu vừa nghe · bấm ⏹ khi xong"
           originalText={refForMic || undefined}
-          maxScore={getMaxScore(question.type)}
           wordComparisonStatus={refForMic ? "enabled" : "required_but_missing"}
         />
       )}

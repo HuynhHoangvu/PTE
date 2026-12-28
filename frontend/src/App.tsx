@@ -36,8 +36,12 @@ import { MockTestPage, MockTestExamPage } from "./pages/MockTestPage";
 import ProfilePage from "./pages/ProfilePage";
 import BookmarksPage from "./pages/BookmarksPage";
 import MockTestResultPage from "./pages/MockTestResultPage";
-import AdminPage from "./pages/AdminPage";
+import CreditsPage from "./pages/CreditsPage";
+import { NoCreditsDialog } from "./components/common/Credits";
 import { LoginPage, RegisterPage } from "./pages/auth/AuthPages";
+
+/** Loaded on demand, so learners never download the admin code. */
+const AdminApp = React.lazy(() => import("./admin/AdminApp"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -198,6 +202,8 @@ function AppContent() {
   }
 
   return (
+    <>
+    <NoCreditsDialog />
     <Routes>
           {/* ── Public ── */}
           <Route path="/login" element={<PublicRoute><ResponsiveRoute mobile={MLoginPage} desktop={LoginPage} /></PublicRoute>} />
@@ -221,12 +227,14 @@ function AppContent() {
           <Route path="/bookmarks" element={<ProtectedRoute><ResponsiveRoute mobile={MBookmarksPage} desktop={BookmarksPage} /></ProtectedRoute>} />
           <Route path="/mock-test/result/:attemptId" element={<ProtectedRoute><MockTestResultPage /></ProtectedRoute>} />
           <Route path="/mock-test/:id" element={<ProtectedRoute><MockTestExamPage /></ProtectedRoute>} />
-          <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+          <Route path="/credits" element={<ProtectedRoute><CreditsPage /></ProtectedRoute>} />
+          <Route path="/admin/*" element={<ProtectedRoute><React.Suspense fallback={null}><AdminApp /></React.Suspense></ProtectedRoute>} />
 
           {/* Default */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<CatchAllRedirect />} />
     </Routes>
+    </>
   );
 }
 

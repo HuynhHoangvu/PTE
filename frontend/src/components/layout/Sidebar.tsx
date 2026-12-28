@@ -9,6 +9,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { useTranslation } from "../../stores/languageStore";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
 import { BrandLogo } from "../common/BrandLogo";
+import { CreditsChip } from "../common/Credits";
 
 type NavigationItem = { label: string; icon: ElementType; to: string };
 
@@ -91,6 +92,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
           </button>
           <span className="hidden text-sm text-gray-500 lg:inline">{t("nav.pteAcademicPractice")}</span>
           <div className="flex min-w-0 items-center gap-3">
+            <CreditsChip />
             <LanguageSwitcher variant="pill" />
             <Link to="/profile" className="max-w-36 truncate text-sm font-semibold text-gray-800 hover:text-brand-gold sm:max-w-52">
               {user?.fullName || t("nav.profile")}

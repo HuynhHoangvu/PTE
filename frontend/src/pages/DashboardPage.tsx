@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronRight, Play, Target } from 'lucide-react';
 import { mockTestApi, usersApi } from '../api';
 import { BrandLogo } from '../components/common/BrandLogo';
+import { CreditsChip } from '../components/common/Credits';
 import { MainLayout } from '../components/layout/Sidebar';
 import { MobileHeader } from '../mobile/layout/MobileShell';
 import { useUserGoals } from '../mobile/pages/MOnboardingGate';
@@ -19,7 +20,7 @@ const skills = [
 
 type DashboardStats = {
   totalAttempts: number;
-  avgScore: number;
+  avgScore: number | null;
   streakDays: number;
   skillStats: Partial<Record<QuestionSkill, { count: number }>>;
   recentAttempts: { skill?: QuestionSkill; questionType?: QuestionType }[];
@@ -147,5 +148,5 @@ export function DesktopQuestionBank() {
 }
 
 export function MobileDashboard() {
-  return <><MobileHeader title={<BrandLogo size="sm" />} /><DashboardContent /></>;
+  return <><MobileHeader title={<BrandLogo size="sm" />} right={<CreditsChip />} /><DashboardContent /></>;
 }

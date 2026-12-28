@@ -2,6 +2,7 @@ import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { usersApi } from "../../api";
+import { CreditsChip } from "../../components/common/Credits";
 import { BrandLogo } from "../../components/common/BrandLogo";
 import { LanguageSwitcher } from "../../components/common/LanguageSwitcher";
 import { useAuthStore } from "../../stores/authStore";
@@ -129,7 +130,7 @@ export default function MProfilePage() {
 
   return (
     <>
-      <MobileHeader title={t('profile.myProfile')} />
+      <MobileHeader title={t('profile.myProfile')} right={<CreditsChip />} />
 
       <div className="px-4 space-y-4">
         {/* Avatar + name */}
@@ -190,7 +191,7 @@ export default function MProfilePage() {
         <div className="grid grid-cols-3 gap-2">
           {[
             { label: language === 'vi' ? "Đã làm" : "Practiced", value: stats?.totalAttempts || 0 },
-            { label: language === 'vi' ? "Điểm TB" : "Avg Score", value: `${Math.round(stats?.avgScore || 0)}/90` },
+            { label: language === 'vi' ? "Điểm TB" : "Avg Score", value: `${stats?.avgScore != null ? Math.round(stats.avgScore) : '—'}/90` },
             { 
               label: (
                 <span className="inline-flex items-center gap-0.5">
@@ -221,7 +222,7 @@ export default function MProfilePage() {
                       {skill.charAt(0) + skill.slice(1).toLowerCase()}
                     </span>
                     <span className="text-sm font-bold text-brand-gold">
-                      {Math.round(data.avgScore || 0)}/90
+                      {data.avgScore != null ? Math.round(data.avgScore) : '—'}/90
                     </span>
                   </div>
                   <MProgressBar value={data.avgScore || 0} max={90} color="gold" height="h-1.5" animated />
@@ -243,7 +244,7 @@ export default function MProfilePage() {
               <path d="M9 18l6-6-6-6" strokeLinecap="round" />
             </svg>
           </button>
-          {user?.role === "admin" && (
+          {(user?.role === "admin" || user?.role === "teacher") && (
             <button
               onClick={() => navigate("/admin")}
               className="w-full flex items-center gap-3 px-4 py-3.5 active:bg-gray-50 transition-colors text-left"

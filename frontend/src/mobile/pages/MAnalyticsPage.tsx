@@ -99,13 +99,6 @@ function RadarChart({
         );
       })}
 
-      {/* Center label */}
-      <text x={cx} y={cy - 6} textAnchor="middle" dominantBaseline="middle"
-        fontSize={9} fill="#9ca3af">Điểm TB</text>
-      <text x={cx} y={cy + 8} textAnchor="middle" dominantBaseline="middle"
-        fontSize={13} fontWeight="black" fill="#111827">
-        {Math.round(data.reduce((s, d) => s + d.value, 0) / n)}
-      </text>
     </svg>
   );
 }
@@ -175,23 +168,10 @@ function AnalyticsContent({ mobile }: { mobile: boolean }) {
     color: s.meta.color,
   }));
 
-  const weakSkills = [...skillData].sort((a, b) => a.avg - b.avg).filter(s => s.count > 0);
-
-  const weakTypes: { skill: typeof SKILL_META[0]; type: string; count: number }[] = [];
-  if (stats?.typeStats) {
-    for (const skill of SKILL_META) {
-      const types = SKILL_TYPES[skill.key] || [];
-      for (const t of types) {
-        const ts = stats.typeStats[t];
-        if (ts && ts.avgScore < 50 && ts.count > 0) {
-          weakTypes.push({ skill, type: t, count: ts.count });
-        }
-      }
-    }
-  }
+  const weakSkills = [...skillData].sort((a, b) => a.avg - b.avg).filter(s => s.avg > 0 && s.avg < 70);
 
   const totalAttempts = stats?.totalAttempts || 0;
-  const avgOverall = Math.round(stats?.avgScore || 0);
+  const avgOverall = stats?.avgScore != null ? Math.round(stats.avgScore) : '—';
 
   return (
     <>
@@ -275,7 +255,7 @@ function AnalyticsContent({ mobile }: { mobile: boolean }) {
             {weakSkills.length > 0 && (
               <div>
                 <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
-                  <Target size={13} className="text-amber-500" /> Cần cải thiện ngay
+                  <Target size={13} className="text-amber-500" /> Cần cải thiện
                 </p>
                 <div className="space-y-2.5">
                   {weakSkills.slice(0, 3).map((s) => (

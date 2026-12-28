@@ -1,12 +1,11 @@
 import React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { Mic, Square, RotateCcw, AlertCircle, FileText, Lightbulb } from "lucide-react";
+import { Mic, Square, RotateCcw, AlertCircle, FileText } from "lucide-react";
 import { Waveform } from "../../ui";
-import { AITutorPanel } from "./AITutorPanel";
+import { SampleAnswer, ScoreResult } from "./ScoreResult";
 import { RecordingWaveform } from "./RecordingWaveform";
 import { useRecorder } from "../../../hooks/useRecorder";
-import { attemptsApi } from "../../../api";
+import { useScoring } from "../../../hooks/useScoring";
 import { WordComparison } from "./WordComparison";
 import { AIConsentModal } from "../../ui/AIConsentModal";
 
@@ -69,7 +68,6 @@ export interface MicSectionProps {
   autoStart?: boolean;
   label?: string;
   originalText?: string;
-  maxScore?: number;
   wordComparisonStatus?: "required_but_missing" | "enabled" | "disabled";
   suggestedAnswer?: string;
   /** ASQ: đáp án đã nằm trong feedback — ẩn khối xanh trùng lặp */
@@ -83,46 +81,16 @@ export function MicSection({
   autoStart = true,
   label,
   originalText,
-  maxScore = 90,
   wordComparisonStatus = "disabled",
   suggestedAnswer,
   showSuggestedAfterScore = true,
 }: MicSectionProps) {
-  const qc = useQueryClient();
-  const [attemptId, setAttemptId] = React.useState<string | null>(null);
-  const [scoreResult, setScoreResult] = React.useState<any>(null);
-
-  const submitMutation = useMutation({
-    mutationFn: ({ blob, duration }: { blob: Blob; duration: number }) =>
-      attemptsApi.submitSpeaking(questionId, blob, duration),
-    onSuccess: (data) => {
-      setAttemptId(data.id);
-      pollForScore(data.id);
-      qc.invalidateQueries({ queryKey: ["attempts", questionId] });
-    },
-  });
+  const scoring = useScoring(questionId);
+  const scored = scoring.result?.status === "SCORED" ? scoring.result : null;
 
   const handleReRecord = () => {
-    setScoreResult(null);
-    setAttemptId(null);
+    scoring.reset();
     reset();
-  };
-
-  const pollForScore = async (id: string) => {
-    let tries = 0;
-    const poll = async () => {
-      tries++;
-      try {
-        const result = await attemptsApi.pollScore(id);
-        setScoreResult(result);
-        if (result.status === "SCORED" || result.status === "ERROR") {
-          qc.invalidateQueries({ queryKey: ["attempts", questionId] });
-          return;
-        }
-        if (tries < 30) setTimeout(poll, 2000);
-      } catch {}
-    };
-    poll();
   };
 
   const {
@@ -141,7 +109,7 @@ export function MicSection({
   } = useRecorder({
     prepSeconds,
     maxSeconds,
-    onStop: (blob, duration) => submitMutation.mutate({ blob, duration }),
+    onStop: (blob, duration) => scoring.submit({ audio: blob, duration }),
   });
 
   React.useEffect(() => {
@@ -246,87 +214,15 @@ export function MicSection({
         </div>
       )}
 
-      {submitMutation.isPending && (
-        <div className="mt-3 flex items-center justify-center gap-2 py-3 bg-amber-50 rounded-lg border border-amber-100">
-          <span className="w-4 h-4 border-2 border-brand-gold border-t-transparent rounded-full animate-spin flex-shrink-0" />
-          <p className="text-sm text-amber-700 font-medium">AI đang chấm điểm…</p>
-        </div>
-      )}
-
-      {scoreResult && (
-        <div className="mt-4 space-y-3">
-          {scoreResult.transcription &&
-            scoreResult.status === "SCORED" && (
-              <TranscriptPreview
-                transcription={scoreResult.transcription}
-                wordErrors={scoreResult.wordErrors || []}
-              />
-            )}
-          {scoreResult.transcription &&
-            scoreResult.status === "SCORED" &&
-            wordComparisonStatus === "enabled" &&
-            originalText && (
-              <WordComparison
-                original={originalText}
-                transcription={scoreResult.transcription}
-              />
-            )}
-          {scoreResult.transcription &&
-            wordComparisonStatus === "required_but_missing" && (
-              <div className="bg-amber-50 border border-amber-100 rounded-lg px-4 py-3 text-sm text-amber-900">
-                Chưa có <strong>câu gốc</strong> trong database (điền{" "}
-                <code className="text-xs bg-white/80 px-1 rounded">
-                  correctAnswer
-                </code>{" "}
-                hoặc{" "}
-                <code className="text-xs bg-white/80 px-1 rounded">
-                  suggestedAnswer
-                </code>
-                ) — không thể so sánh từng từ.
-              </div>
-            )}
-          {scoreResult.status === "SCORED" && (
-            <AITutorPanel
-              totalScore={scoreResult.totalScore}
-              maxScore={maxScore}
-              feedback={scoreResult.feedback}
-              tutorTip={scoreResult.tutorTip}
-              breakdown={scoreResult.scoreBreakdown}
-              transcription={scoreResult.transcription}
-              wordErrors={scoreResult.wordErrors || []}
-              mode="speaking"
-              showTranscriptSection={false}
-            />
-          )}
-          {scoreResult.status === "SCORED" && showSuggestedAfterScore && suggestedAnswer && (
-            <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-4">
-              <h4 className="text-xs font-semibold uppercase tracking-widest text-blue-500 mb-2 flex items-center gap-1.5">
-                <Lightbulb className="w-3.5 h-3.5" />
-                <span>Gợi ý câu trả lời</span>
-              </h4>
-              <p className="text-sm text-blue-900 leading-relaxed">
-                {suggestedAnswer}
-              </p>
-              <p className="text-[10px] text-blue-400 mt-3 italic">
-                * Đây là câu trả lời tham khảo. Không nhất thiết phải trả lời
-                y hệt.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {scoreResult?.status === "ERROR" && (
-        <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-100 text-center">
-          <div className="flex items-center justify-center gap-1.5 text-red-600 font-bold mb-1">
-            <AlertCircle className="w-4 h-4" />
-            <span>Chấm điểm thất bại</span>
-          </div>
-          <p className="text-sm text-red-500">
-            Hệ thống AI không thể chấm điểm bài thu âm này. Có thể do quá thời gian hoặc lỗi kết nối. Vui lòng thử lại.
-          </p>
-        </div>
-      )}
+      <div className="mt-4 space-y-3">
+        <ScoreResult scoring={scoring} />
+        {scored?.transcription && (
+          wordComparisonStatus === "enabled" && originalText
+            ? <WordComparison original={originalText} transcription={scored.transcription} />
+            : <TranscriptPreview transcription={scored.transcription} wordErrors={scored.wordErrors ?? []} />
+        )}
+        {scored && showSuggestedAfterScore && suggestedAnswer && <SampleAnswer text={suggestedAnswer} />}
+      </div>
 
       <AIConsentModal
         isOpen={showConsentModal}

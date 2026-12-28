@@ -3,9 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { mockTestApi } from "../../api";
+import type { MockTest } from "../../types";
+import { useCredits } from "../../hooks/useCredits";
+import { CreditsChip } from "../../components/common/Credits";
 import { MobileHeader } from "../layout/MobileShell";
 import { MBadge, MSkeleton, MEmptyState } from "../ui";
-import { saveTestOffline, deleteOfflineTest, isTestOffline } from "../../services/offlineStorage";
 import { 
   ClipboardCheck, 
   Clock, 
@@ -23,11 +25,12 @@ import {
 function PreTestModal({
   test, onStart, onClose,
 }: {
-  test: { id: string; title: string; durationMinutes: number };
+  test: MockTest;
   onStart: () => void;
   onClose: () => void;
 }) {
   const [checks, setChecks] = React.useState({ mic: false, charger: false, quiet: false });
+  const credits = useCredits();
   const allChecked = Object.values(checks).every(Boolean);
 
   return (
@@ -84,6 +87,13 @@ function PreTestModal({
           ))}
         </div>
 
+        {credits && !credits.unlimited && (
+          <p className="mx-6 mb-3 rounded-lg bg-brand-mint px-4 py-3 text-xs text-brand-ink">
+            Chấm đủ bài cần <b>{test.creditsNeeded} lượt AI</b>, bạn còn <b>{credits.credits}</b>.
+            {credits.credits < (test.creditsNeeded ?? 0) && " Bạn vẫn thi được. Câu chưa đủ lượt được lưu lại để chấm sau."}
+          </p>
+        )}
+
         {/* Warning */}
         <div className="mx-6 mb-4 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex items-start gap-2.5">
           <AlertTriangle size={16} className="text-amber-700 shrink-0 mt-0.5" />
@@ -120,44 +130,12 @@ function PreTestModal({
 export default function MMockTestPage() {
   const navigate = useNavigate();
   const [tab, setTab] = React.useState<"library" | "history">("library");
-  const [preTest, setPreTest] = React.useState<{ id: string; title: string; durationMinutes: number } | null>(null);
-  const [offlineMap, setOfflineMap] = React.useState<Record<string, boolean>>({});
-  const [downloading, setDownloading] = React.useState<string | null>(null);
+  const [preTest, setPreTest] = React.useState<MockTest | null>(null);
 
   const { data: tests, isLoading } = useQuery({
     queryKey: ["mockTests"],
     queryFn: mockTestApi.list,
   });
-
-  React.useEffect(() => {
-    if (!tests) return;
-    Promise.all((tests as any[]).map((mt: any) =>
-      isTestOffline(mt.id).then((ok) => ({ id: mt.id, ok }))
-    )).then((results) => {
-      const map: Record<string, boolean> = {};
-      results.forEach(({ id, ok }) => { map[id] = ok; });
-      setOfflineMap(map);
-    });
-  }, [tests]);
-
-  const handleDownload = async (mt: any, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (offlineMap[mt.id]) {
-      await deleteOfflineTest(mt.id);
-      setOfflineMap((m) => ({ ...m, [mt.id]: false }));
-      return;
-    }
-    setDownloading(mt.id);
-    try {
-      // Save the test metadata offline (questions fetched on demand when online)
-      await saveTestOffline(mt, []);
-      setOfflineMap((m) => ({ ...m, [mt.id]: true }));
-    } catch {
-      // Offline save failed silently
-    } finally {
-      setDownloading(null);
-    }
-  };
 
   const { data: history } = useQuery({
     queryKey: ["mockHistory"],
@@ -182,13 +160,13 @@ export default function MMockTestPage() {
     if (status === "progress") {
       navigate(`/mock-test/${mt.id}`);
     } else {
-      setPreTest({ id: mt.id, title: mt.title, durationMinutes: mt.durationMinutes });
+      setPreTest(mt);
     }
   };
 
   return (
     <>
-      <MobileHeader title="Thi thử" />
+      <MobileHeader title="Thi thử" right={<CreditsChip />} />
 
       <div className="px-4 space-y-3 pb-6">
         {/* Tabs */}
@@ -237,39 +215,16 @@ export default function MMockTestPage() {
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm text-gray-900 truncate">{mt.title}</p>
                     <p className="inline-flex items-center gap-1 text-xs text-gray-400 mt-0.5">
-                      <Clock size={11} /> {mt.durationMinutes} phút · {mt.updatedYear || "2024"}
+                      <Clock size={11} /> {mt.durationMinutes} phút · {mt.questionCount} câu
                     </p>
                     <div className="flex items-center gap-2 mt-1.5">
                       <MBadge color={status === "done" ? "green" : status === "progress" ? "gold" : "gray"}>
                         {status === "done" ? "Hoàn thành" : status === "progress" ? "Tiếp tục" : "Chưa làm"}
                       </MBadge>
-                      {score !== null && <MBadge color="gold">{score}/90</MBadge>}
+                      {score !== null && <MBadge color="gold">{Math.round(score)}/90</MBadge>}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {/* Offline download button */}
-                    <button
-                      onClick={(e) => handleDownload(mt, e)}
-                      className={clsx(
-                        "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 border transition-all",
-                        offlineMap[mt.id]
-                          ? "bg-green-50 border-green-300 text-green-600"
-                          : "bg-gray-50 border-gray-200 text-gray-400"
-                      )}
-                      title={offlineMap[mt.id] ? "Xóa bản offline" : "Tải về offline"}
-                    >
-                      {downloading === mt.id ? (
-                        <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
-                      ) : offlineMap[mt.id] ? (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                          <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                          <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" strokeLinecap="round" />
-                        </svg>
-                      )}
-                    </button>
                     <div className={clsx(
                       "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm",
                       status === "progress" ? "bg-amber-400" : "bg-brand-gold"
@@ -319,10 +274,10 @@ export default function MMockTestPage() {
                   </div>
                   <div className="text-right">
                     {h.totalScore != null && (
-                      <p className="font-display font-semibold text-lg text-brand-gold">{h.totalScore}<span className="text-xs text-gray-400">/90</span></p>
+                      <p className="font-display font-semibold text-lg text-brand-gold">{Math.round(h.totalScore)}<span className="text-xs text-gray-400">/90</span></p>
                     )}
                     <MBadge color={h.status === "COMPLETED" ? "green" : "gold"}>
-                      {h.status === "COMPLETED" ? "Xong" : "Dang làm"}
+                      {h.status !== "COMPLETED" ? "Đang làm" : h.totalScore != null ? "Xong" : "Chưa chấm xong"}
                     </MBadge>
                   </div>
                 </button>
