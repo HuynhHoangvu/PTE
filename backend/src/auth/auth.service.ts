@@ -3,24 +3,30 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { IsEmail, IsString, MinLength, IsNotEmpty } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsNotEmpty, IsString, Length } from 'class-validator';
 import { OAuth2Client } from 'google-auth-library';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
 
+const lowerEmail = ({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
+
 export class RegisterDto {
+  @Transform(lowerEmail)
   @IsEmail()
   email: string;
 
   @IsString()
+  @Length(1, 100)
   fullName: string;
 
   @IsString()
-  @MinLength(6)
+  @Length(6, 72)
   password: string;
 }
 
 export class LoginDto {
+  @Transform(lowerEmail)
   @IsEmail()
   email: string;
 
@@ -43,7 +49,7 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const exists = await this.userRepo.findOne({ where: { email: dto.email } });
+    const exists = await this.findByEmail(dto.email);
     if (exists) throw new ConflictException('Email already registered');
 
     const hashed = await bcrypt.hash(dto.password, 10);
@@ -59,8 +65,13 @@ export class AuthService {
     return { user: userWithoutPassword, token };
   }
 
+  /** Accounts made before emails were lowercased may still hold capitals. */
+  private findByEmail(email: string) {
+    return this.userRepo.createQueryBuilder('u').where('LOWER(u.email) = :email', { email }).orderBy('u.createdAt', 'ASC').getOne();
+  }
+
   async login(dto: LoginDto) {
-    const user = await this.userRepo.findOne({ where: { email: dto.email } });
+    const user = await this.findByEmail(dto.email);
     if (!user) throw new UnauthorizedException('Invalid credentials');
     if (user.isActive === false) {
       throw new UnauthorizedException('Tài khoản của bạn đã bị khóa hoặc ngừng cấp quyền.');
@@ -116,7 +127,7 @@ export class AuthService {
 
     let user = await this.userRepo.findOne({ where: { googleId: sub } });
     if (!user) {
-      user = await this.userRepo.findOne({ where: { email } });
+      user = await this.findByEmail(email);
     }
 
     if (user) {

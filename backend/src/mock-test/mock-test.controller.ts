@@ -1,47 +1,55 @@
-import { Controller, Get, Post, Patch, Param, Body, UseGuards, Request } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { MockTestService, MockProgress } from './mock-test.service';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Request, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { MockResultService } from './mock-result.service';
+import { MockProgressDto } from './mock-test.dto';
+import { MockTestService } from './mock-test.service';
 
 @ApiTags('Mock Tests')
 @Controller('mock-tests')
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class MockTestController {
-  constructor(private mockTestService: MockTestService) {}
+  constructor(private mockTests: MockTestService, private results: MockResultService) {}
 
   @Get()
-  findAll() { return this.mockTestService.findAll(); }
+  findAll() {
+    return this.mockTests.findAll();
+  }
 
   @Get('history')
-  getUserHistory(@Request() req) {
-    return this.mockTestService.getUserHistory(req.user.userId);
+  getHistory(@Request() req) {
+    return this.mockTests.getHistory(req.user.userId);
   }
 
   @Get('attempts/:attemptId')
-  getAttempt(@Param('attemptId') attemptId: string, @Request() req) {
-    return this.mockTestService.getAttemptById(attemptId, req.user.userId);
+  getResult(@Param('attemptId', ParseUUIDPipe) id: string, @Request() req) {
+    return this.results.get(id, req.user.userId);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) { return this.mockTestService.findOne(id); }
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.mockTests.findOne(id);
+  }
 
   @Post(':id/start')
-  startAttempt(@Param('id') id: string, @Request() req) {
-    return this.mockTestService.startAttempt(req.user.userId, id);
+  start(@Param('id', ParseUUIDPipe) id: string, @Request() req) {
+    return this.mockTests.startAttempt(req.user.userId, id);
   }
 
   @Patch('attempts/:attemptId/progress')
-  saveProgress(
-    @Param('attemptId') attemptId: string,
-    @Request() req,
-    @Body() body: MockProgress,
-  ) {
-    return this.mockTestService.saveProgress(attemptId, req.user.userId, body);
+  saveProgress(@Param('attemptId', ParseUUIDPipe) id: string, @Request() req, @Body() body: MockProgressDto) {
+    return this.mockTests.saveProgress(id, req.user.userId, body);
   }
 
   @Post('attempts/:attemptId/submit')
-  submitAttempt(@Param('attemptId') attemptId: string, @Request() req, @Body() body?: MockProgress) {
-    return this.mockTestService.submitAttempt(attemptId, req.user.userId, body);
+  submit(@Param('attemptId', ParseUUIDPipe) id: string, @Request() req, @Body() body: MockProgressDto) {
+    return this.mockTests.submitAttempt(id, req.user.userId, body);
+  }
+
+  /** Uses available credits on items that have no mark yet. */
+  @Post('attempts/:attemptId/score')
+  scoreWaiting(@Param('attemptId', ParseUUIDPipe) id: string, @Request() req) {
+    return this.mockTests.scoreWaiting(id, req.user.userId);
   }
 }

@@ -4,25 +4,24 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { User } from '../users/user.entity';
+import { jwtSecret } from './jwt-secret';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(
-    @InjectRepository(User) private userRepo: Repository<User>,
-  ) {
+  constructor(@InjectRepository(User) private userRepo: Repository<User>) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_SECRET || 'fly_edu_secret',
+      secretOrKey: jwtSecret(),
     });
   }
 
-  async validate(payload: any) {
+  async validate(payload: { sub: string }) {
     const user = await this.userRepo.findOne({
       where: { id: payload.sub },
-      select: ['id', 'email', 'role'],
+      select: ['id', 'email', 'role', 'isActive'],
     });
-    if (!user) return null;
-    return { userId: payload.sub, email: payload.email, role: user.role };
+    if (!user || user.isActive === false) return null;
+    return { userId: user.id, email: user.email, role: user.role };
   }
 }

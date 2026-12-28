@@ -1,11 +1,12 @@
 import {
-  Controller, Post, Get, Param, Body, Query,
+  Controller, Post, Get, Param, Body, ParseUUIDPipe,
   UseGuards, Request, UploadedFile, UseInterceptors,
-  StreamableFile, Response, NotFoundException,
+  Response, NotFoundException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { AttemptsService } from './attempts.service';
+import { SubmitSpeakingDto, SubmitTextDto } from './attempts.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 
 @ApiTags('Attempts')
@@ -15,43 +16,23 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 export class AttemptsController {
   constructor(private attemptsService: AttemptsService) {}
 
-  // Submit speaking attempt with audio file
   @Post('speaking')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('audio'))
-  async submitSpeaking(
-    @Request() req,
-    @UploadedFile() file: Express.Multer.File,
-    @Body() body: { questionId: string; duration?: number; audioBase64?: string },
-  ) {
-    let audioBuffer = file?.buffer;
-    if ((!audioBuffer || audioBuffer.length === 0) && body.audioBase64) {
-      audioBuffer = Buffer.from(body.audioBase64, 'base64');
-    }
-
-    return this.attemptsService.submitSpeaking({
-      userId: req.user.userId,
-      questionId: body.questionId,
-      audioBuffer,
-      duration: body.duration ? Number(body.duration) : undefined,
-    });
+  submitSpeaking(@Request() req, @UploadedFile() file: Express.Multer.File, @Body() body: SubmitSpeakingDto) {
+    const audioBuffer = file?.buffer?.length ? file.buffer : body.audioBase64 ? Buffer.from(body.audioBase64, 'base64') : undefined;
+    return this.attemptsService.submitSpeaking({ ...body, userId: req.user.userId, audioBuffer });
   }
 
-  // Submit text/MC/FIB attempt
   @Post('text')
-  async submitText(
-    @Request() req,
-    @Body() body: {
-      questionId: string;
-      textAnswer?: string;
-      selectedAnswers?: any;
-      duration?: number;
-    },
-  ) {
-    return this.attemptsService.submitText({
-      userId: req.user.userId,
-      ...body,
-    });
+  submitText(@Request() req, @Body() body: SubmitTextDto) {
+    return this.attemptsService.submitText({ ...body, userId: req.user.userId });
+  }
+
+  /** Scores a saved answer that failed or is waiting for a credit. */
+  @Post(':id/score')
+  rescore(@Param('id', ParseUUIDPipe) id: string, @Request() req) {
+    return this.attemptsService.rescore(id, { userId: req.user.userId });
   }
 
   // Poll for score result

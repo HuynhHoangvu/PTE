@@ -1,292 +1,287 @@
-import { Injectable, NotFoundException, Logger, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnModuleDestroy, UnprocessableEntityException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-
-import { Attempt, AttemptStatus } from './attempt.entity';
-import { Question } from '../questions/question.entity';
-import { isDeterministicQuestionType } from '../questions/deterministic-types';
-import { User } from '../users/user.entity';
-import { UsersService } from '../users/users.service';
-import { AiScoringService } from '../ai-scoring/ai-scoring.service';
+import { randomUUID } from 'crypto';
+import { DataSource, EntityManager, FindOptionsSelect, Repository } from 'typeorm';
+import { AiScoringService, ScoreOutput } from '../ai-scoring/ai-scoring.service';
 import { StorageService } from '../common/storage/storage.service';
+import { CreditsService, NoCreditsException } from '../credits/credits.service';
+import { MockTestAttempt, MockTestAttemptStatus } from '../mock-test/mock-test.entity';
+import { MockResultService, questionIds } from '../mock-test/mock-result.service';
+import { Question } from '../questions/question.entity';
+import { hasAnswerKey } from '../scoring/objective';
+import { needsAi } from '../scoring/rubric';
+import { UsersService } from '../users/users.service';
+import { Attempt, AttemptStatus } from './attempt.entity';
+
+const STALE_AFTER_MS = 10 * 60_000;
+/** Speech analysis is CPU-bound and Gemini has a rate limit, so scoring runs a few at a time. */
+const MAX_PARALLEL = 3;
+const UNIQUE_VIOLATION = '23505';
+
+const RESULT = {
+  id: true, questionId: true, mockAttemptId: true, audioUrl: true, textAnswer: true, selectedAnswers: true, totalScore: true, maxScore: true,
+  scoreRatio: true, scoreBreakdown: true, scoredBy: true, rubricVersion: true, evidence: true, feedback: true, tutorTip: true, wordErrors: true,
+  vocabSuggestions: true, transcription: true, status: true, duration: true, createdAt: true,
+} satisfies FindOptionsSelect<Attempt>;
+
+/** Attempts a learner or an editor may send for scoring again. */
+const CAN_RESCORE = `(status IN ('ERROR', 'UNSCORED') OR (status = 'SCORED' AND "scoredBy" = 'offline'))`;
+
+interface Answer { textAnswer?: string; selectedAnswers?: any; duration?: number }
 
 @Injectable()
-export class AttemptsService {
+export class AttemptsService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(AttemptsService.name);
+  private readonly queue: (() => Promise<void>)[] = [];
+  private running = 0;
+  private timer: NodeJS.Timeout;
 
   constructor(
-    @InjectRepository(Attempt) private attemptRepo: Repository<Attempt>,
-    @InjectRepository(Question) private questionRepo: Repository<Question>,
-    @InjectRepository(User) private userRepo: Repository<User>,
-    private aiScoringService: AiScoringService,
-    private storageService: StorageService,
-    private usersService: UsersService,
+    @InjectRepository(Attempt) private attempts: Repository<Attempt>,
+    @InjectRepository(Question) private questions: Repository<Question>,
+    private db: DataSource,
+    private ai: AiScoringService,
+    private storage: StorageService,
+    private users: UsersService,
+    private credits: CreditsService,
+    private mockResults: MockResultService,
   ) {}
 
-  async submitSpeaking(params: {
-    userId: string;
-    questionId: string;
-    audioBuffer?: Buffer;
-    duration?: number;
-  }) {
-    // Verify user exists
-    const user = await this.userRepo.findOne({ where: { id: params.userId } });
-    if (!user) throw new NotFoundException('User not found');
-
-    const question = await this.questionRepo.findOne({ where: { id: params.questionId } });
-    if (!question) throw new NotFoundException('Question not found');
-
-    if (!params.audioBuffer?.length) {
-      throw new BadRequestException('Audio is required (file or audioBase64)');
-    }
-
-    // Create attempt in SCORING state
-    const attempt = this.attemptRepo.create({
-      userId: params.userId,
-      questionId: params.questionId,
-      duration: params.duration,
-      status: AttemptStatus.SCORING,
-    });
-    await this.attemptRepo.save(attempt);
-
-    const audioUrl = await this.storageService.saveAudio(attempt.id, params.audioBuffer);
-    await this.attemptRepo.update(attempt.id, { audioUrl });
-
-    // Score asynchronously
-    this.scoreAttemptAsync(attempt, question, params.audioBuffer).catch(async (err) => {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.logger.error(`submitSpeaking async scoring failed for attempt=${attempt.id}: ${msg}`);
-      await this.attemptRepo.update(attempt.id, {
-        status: AttemptStatus.ERROR,
-        feedback: `Scoring failed: ${msg}`,
-      });
-    });
-
-    return { id: attempt.id, status: attempt.status, message: 'Scoring in progress...' };
+  async onApplicationBootstrap() {
+    await this.failStale();
+    this.timer = setInterval(() => this.failStale().catch((e) => this.logger.error(e)), 5 * 60_000);
+    this.timer.unref();
   }
 
-  async submitText(params: {
-    userId: string;
-    questionId: string;
-    textAnswer?: string;
-    selectedAnswers?: any;
-    duration?: number;
-  }) {
-    const user = await this.userRepo.findOne({ where: { id: params.userId } });
-    if (!user) throw new NotFoundException('User not found');
+  onModuleDestroy() {
+    clearInterval(this.timer);
+  }
 
-    const question = await this.questionRepo.findOne({ where: { id: params.questionId } });
-    if (!question) throw new NotFoundException('Question not found');
+  // Submitting
 
-    const attempt = this.attemptRepo.create({
-      userId: params.userId,
-      questionId: params.questionId,
-      textAnswer: params.textAnswer,
-      selectedAnswers: params.selectedAnswers,
-      duration: params.duration,
-      status: AttemptStatus.SCORING,
+  async submitSpeaking(p: { userId: string; questionId: string; audioBuffer?: Buffer; duration?: number; mockAttemptId?: string }) {
+    const question = await this.question(p.questionId);
+    if (!question.type.startsWith('SPEAKING_')) throw new BadRequestException('Câu này không phải dạng Speaking');
+    if (!p.audioBuffer?.length) throw new BadRequestException('Thiếu bản ghi âm');
+
+    const mock = p.mockAttemptId ? await this.openMock(p.mockAttemptId, p.userId, question.id) : null;
+    if (mock) {
+      const sent = await this.attempts.findOneBy({ mockAttemptId: mock.id, questionId: question.id });
+      if (sent) return { id: sent.id, status: sent.status };
+    }
+
+    // The recording is stored before anything is scored, so a failed run can be repeated.
+    const attempt = await this.create({ userId: p.userId, question, duration: p.duration, mockAttemptId: mock?.id }, { keepWithoutCredit: !!mock });
+    try {
+      await this.attempts.update(attempt.id, { audioUrl: await this.storage.saveAudio(attempt.id, p.audioBuffer) });
+    } catch (err) {
+      await this.fail(attempt, err);
+      return { id: attempt.id, status: AttemptStatus.ERROR };
+    }
+    if (attempt.status === AttemptStatus.SCORING) this.enqueue(attempt, question);
+    return { id: attempt.id, status: attempt.status };
+  }
+
+  async submitText(p: Answer & { userId: string; questionId: string }) {
+    const question = await this.question(p.questionId);
+    if (question.type.startsWith('SPEAKING_')) throw new BadRequestException('Câu này cần bản ghi âm');
+    if (!needsAi(question.type)) return this.scoreByKey(question, p);
+    if (!p.textAnswer?.trim()) throw new BadRequestException('Bài làm đang trống');
+    const attempt = await this.create({ userId: p.userId, question, ...p }, {});
+    this.enqueue(attempt, question);
+    return { id: attempt.id, status: attempt.status };
+  }
+
+  private async scoreByKey(question: Question, p: Answer & { userId: string }) {
+    if (!hasAnswerKey(question)) {
+      throw new UnprocessableEntityException({ code: 'NO_ANSWER_KEY', message: 'Câu này chưa có đáp án nên chưa chấm được.' });
+    }
+    const r = await this.ai.score({ question, textAnswer: p.textAnswer, selectedAnswers: p.selectedAnswers });
+    const saved = await this.attempts.save(this.attempts.create({
+      userId: p.userId, questionId: question.id, textAnswer: p.textAnswer, selectedAnswers: p.selectedAnswers, duration: p.duration,
+      ...columns(r), status: AttemptStatus.SCORED,
+    }));
+    await this.afterScoring(p.userId, null);
+    return { id: saved.id, status: saved.status, ...columns(r) };
+  }
+
+  /** Charges one credit and creates the attempt together, so neither can exist without the other. */
+  private async create(
+    p: Answer & { userId: string; question: Question; mockAttemptId?: string }, opts: { keepWithoutCredit?: boolean },
+  ): Promise<Attempt> {
+    const row = {
+      id: randomUUID(), userId: p.userId, questionId: p.question.id, textAnswer: p.textAnswer, selectedAnswers: p.selectedAnswers,
+      duration: p.duration, mockAttemptId: p.mockAttemptId ?? null,
+    };
+    try {
+      return await this.db.transaction(async (tx) => {
+        const chargeRef = await this.credits.charge(p.userId, randomUUID(), tx);
+        return tx.save(tx.create(Attempt, { ...row, chargeRef, status: AttemptStatus.SCORING, scoringStartedAt: new Date() }));
+      });
+    } catch (err) {
+      if ((err as any)?.code === UNIQUE_VIOLATION) throw new ConflictException('Câu này đã được nộp');
+      if (!(err instanceof NoCreditsException) || !opts.keepWithoutCredit) throw err;
+      return this.attempts.save(this.attempts.create({ ...row, status: AttemptStatus.UNSCORED }));
+    }
+  }
+
+  private async openMock(id: string, userId: string, questionId: string): Promise<MockTestAttempt> {
+    const mock = await this.db.manager.findOne(MockTestAttempt, { where: { id, userId }, relations: ['mockTest'] });
+    if (!mock) throw new NotFoundException('Không tìm thấy bài thi thử');
+    if (mock.status !== MockTestAttemptStatus.IN_PROGRESS) throw new ConflictException('Bài thi đã nộp');
+    if (!questionIds(mock.mockTest.sections).includes(questionId)) throw new BadRequestException('Câu này không thuộc đề thi');
+    return mock;
+  }
+
+  // Scoring
+
+  /**
+   * Scores a saved answer again. The status change is a single conditional update, so a double click starts one run.
+   * `free` is for editors.
+   */
+  async rescore(id: string, opts: { userId?: string; free?: boolean } = {}): Promise<{ id: string; status: AttemptStatus }> {
+    const started = await this.db.transaction(async (tx) => {
+      const [[row]] = await tx.query(
+        `UPDATE attempts SET status = 'SCORING', "scoringStartedAt" = $4, "chargeRef" = NULL
+         WHERE id = $1 AND ($2::uuid IS NULL OR "userId" = $2) AND status <> 'SCORING' AND ($3 OR ${CAN_RESCORE})
+         RETURNING "userId"`, [id, opts.userId ?? null, !!opts.free, new Date()],
+      );
+      if (!row) return null;
+      const chargeRef = opts.free ? null : await this.credits.charge(row.userId, randomUUID(), tx);
+      await tx.update(Attempt, id, { chargeRef });
+      return tx.findOne(Attempt, { where: { id }, relations: ['question'] });
     });
-    await this.attemptRepo.save(attempt);
+    if (!started) {
+      const current = await this.attempts.findOne({ where: { id, ...(opts.userId && { userId: opts.userId }) }, select: ['id', 'status'] });
+      if (!current) throw new NotFoundException('Không tìm thấy bài làm');
+      return current;
+    }
+    this.enqueue(started, started.question);
+    return { id, status: AttemptStatus.SCORING };
+  }
 
-    // Deterministic types: score synchronously and return result immediately
-    if (isDeterministicQuestionType(question.type)) {
+  /** Starts every item of a mock test that is still waiting, until credits run out. */
+  async scoreWaiting(mockAttemptId: string, userId: string): Promise<{ started: number; waiting: number }> {
+    const waiting = await this.attempts.find({
+      where: [
+        { mockAttemptId, userId, status: AttemptStatus.UNSCORED },
+        { mockAttemptId, userId, status: AttemptStatus.ERROR },
+        { mockAttemptId, userId, status: AttemptStatus.SCORED, scoredBy: 'offline' },
+      ],
+      select: ['id'], order: { createdAt: 'ASC' },
+    });
+    let started = 0;
+    for (const a of waiting) {
       try {
-        const result = await this.aiScoringService.scoreAttempt({
-          question,
-          textAnswer: params.textAnswer,
-          selectedAnswers: params.selectedAnswers,
-        });
-        await this.attemptRepo.update(attempt.id, {
-          totalScore: result.totalScore,
-          scoreBreakdown: result.scoreBreakdown,
-          feedback: result.feedback,
-          status: AttemptStatus.SCORED,
-        });
-        await this.updateUserStats(params.userId);
-        await this.usersService.recordPracticeActivity(params.userId);
-        return {
-          id: attempt.id,
-          status: AttemptStatus.SCORED,
-          totalScore: result.totalScore,
-          scoreBreakdown: result.scoreBreakdown,
-          feedback: result.feedback,
-        };
-      } catch {
-        await this.attemptRepo.update(attempt.id, { status: AttemptStatus.ERROR });
-        return { id: attempt.id, status: AttemptStatus.ERROR, message: 'Scoring failed' };
+        await this.rescore(a.id, { userId });
+        started++;
+      } catch (err) {
+        if (err instanceof NoCreditsException) break;
+        throw err;
       }
     }
-
-    // AI types: score asynchronously
-    this.scoreAttemptAsync(attempt, question).catch(async (err) => {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.logger.error(`submitText async scoring failed for attempt=${attempt.id}: ${msg}`);
-      await this.attemptRepo.update(attempt.id, {
-        status: AttemptStatus.ERROR,
-        feedback: `Scoring failed: ${msg}`,
-      });
-    });
-    return { id: attempt.id, status: attempt.status, message: 'Scoring in progress...' };
+    return { started, waiting: waiting.length - started };
   }
 
-  private async scoreAttemptAsync(attempt: Attempt, question: Question, audioBuffer?: Buffer) {
-    try {
-      const result = await this.aiScoringService.scoreAttempt({
-        question,
-        textAnswer: attempt.textAnswer,
-        selectedAnswers: attempt.selectedAnswers,
-        audioBuffer,
-        audioFilename: audioBuffer ? 'audio.webm' : undefined,
-        duration: attempt.duration,
-      });
+  private enqueue(attempt: Attempt, question: Question) {
+    this.queue.push(() => this.run(attempt, question));
+    this.next();
+  }
 
-      await this.attemptRepo.update(attempt.id, {
-        totalScore: result.totalScore,
-        scoreBreakdown: result.scoreBreakdown,
-        feedback: result.feedback,
-        transcription: result.transcription,
-        tutorTip: (result as any).tutorTip || '',
-        wordErrors: (result as any).wordErrors || [],
-        vocabSuggestions: (result as any).vocabSuggestions || [],
-        status: AttemptStatus.SCORED,
-      });
-
-      // Update user stats
-      await this.updateUserStats(attempt.userId);
-      await this.usersService.recordPracticeActivity(attempt.userId);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.logger.error(`scoreAttemptAsync failed for attempt=${attempt.id}: ${msg}`);
-      await this.attemptRepo.update(attempt.id, {
-        status: AttemptStatus.ERROR,
-        feedback: `Scoring failed: ${msg}`,
-      });
-      throw err;
+  private next() {
+    while (this.running < MAX_PARALLEL && this.queue.length) {
+      this.running++;
+      this.queue.shift()().finally(() => { this.running--; this.next(); });
     }
   }
 
-  private async updateUserStats(userId: string) {
-    const scored = await this.attemptRepo.find({
-      where: { userId, status: AttemptStatus.SCORED },
-    });
-    const avg = scored.length > 0
-      ? scored.reduce((s, a) => s + (a.totalScore || 0), 0) / scored.length
-      : 0;
+  private async run(attempt: Attempt, question: Question): Promise<void> {
+    try {
+      const audioBuffer = question.type.startsWith('SPEAKING_') ? await this.storage.getAudioData(attempt.id) : undefined;
+      const r = await this.ai.score({ question, textAnswer: attempt.textAnswer, selectedAnswers: attempt.selectedAnswers, audioBuffer });
+      const kept = await this.db.transaction(async (tx) => {
+        const done = await tx.update(Attempt, this.thisRun(attempt), { ...columns(r), status: AttemptStatus.SCORED });
+        if (done.affected && r.scoredBy === 'offline') await this.credits.refund(attempt.userId, attempt.chargeRef, 'AI gián đoạn, chỉ ước lượng thô', tx);
+        return !!done.affected;
+      });
+      if (kept) await this.afterScoring(attempt.userId, attempt.mockAttemptId);
+    } catch (err) {
+      await this.fail(attempt, err).catch((e) => this.logger.error(`Could not record the failure of attempt ${attempt.id}: ${e}`));
+    }
+  }
 
-    await this.userRepo.update(userId, {
-      totalAttempts: scored.length,
-      averageScore: Math.round(avg * 10) / 10,
+  /** Matches only while the attempt still belongs to this run; a run that was timed out and refunded changes nothing. */
+  private thisRun = (a: Attempt) => ({ id: a.id, status: AttemptStatus.SCORING, scoringStartedAt: a.scoringStartedAt });
+
+  private async fail(attempt: Attempt, err: unknown) {
+    this.logger.error(`Scoring attempt ${attempt.id} failed: ${err instanceof Error ? err.message : err}`);
+    await this.db.transaction((tx) => this.markFailed(attempt, tx));
+    if (attempt.mockAttemptId) await this.mockResults.refresh(attempt.mockAttemptId);
+  }
+
+  private async markFailed(attempt: Pick<Attempt, 'id' | 'userId' | 'chargeRef'>, tx: EntityManager) {
+    const done = await tx.update(Attempt, { id: attempt.id, status: AttemptStatus.SCORING }, {
+      status: AttemptStatus.ERROR, feedback: attempt.chargeRef ? 'Chưa chấm được, lượt chấm đã được hoàn lại. Bạn có thể chấm lại.' : 'Chưa chấm được. Bạn có thể chấm lại.',
     });
+    if (done.affected) await this.credits.refund(attempt.userId, attempt.chargeRef, 'Chấm lỗi', tx);
+  }
+
+  /** Runs lost to a restart would stay "scoring" for ever and keep the credit. */
+  private async failStale() {
+    const stale: Attempt[] = await this.db.query(
+      `SELECT id, "userId", "chargeRef", "mockAttemptId" FROM attempts
+       WHERE status = 'SCORING' AND COALESCE("scoringStartedAt", "createdAt") < $1`, [new Date(Date.now() - STALE_AFTER_MS)],
+    );
+    for (const a of stale) {
+      await this.db.transaction((tx) => this.markFailed(a, tx));
+      if (a.mockAttemptId) await this.mockResults.refresh(a.mockAttemptId);
+    }
+    if (stale.length) this.logger.warn(`Marked ${stale.length} abandoned scoring runs as failed`);
+  }
+
+  private async afterScoring(userId: string, mockAttemptId: string | null) {
+    await this.users.refreshScores(userId);
+    await this.users.recordPracticeActivity(userId);
+    if (mockAttemptId) await this.mockResults.refresh(mockAttemptId);
+  }
+
+  // Reading
+
+  private async question(id: string): Promise<Question> {
+    const q = id && (await this.questions.findOne({ where: { id } }));
+    if (!q) throw new NotFoundException('Không tìm thấy câu hỏi');
+    return q;
   }
 
   async getAttempt(id: string, userId: string) {
-    const attempt = await this.attemptRepo.findOne({
-      where: { id, userId },
-      relations: ['question'],
-      select: {
-        id: true,
-        userId: true,
-        questionId: true,
-        audioUrl: true,
-        textAnswer: true,
-        selectedAnswers: true,
-        totalScore: true,
-        scoreBreakdown: true,
-        feedback: true,
-        tutorTip: true,
-        wordErrors: true,
-        vocabSuggestions: true,
-        transcription: true,
-        status: true,
-        duration: true,
-        createdAt: true,
-        question: {
-          id: true,
-          code: true,
-          title: true,
-          content: true,
-          type: true,
-          skill: true,
-          level: true,
-          tips: true,
-          audioUrl: true,
-          imageUrl: true,
-          options: true,
-          correctAnswer: true,
-          suggestedAnswer: true,
-          prepTime: true,
-          responseTime: true,
-          minWords: true,
-          maxWords: true,
-          isTrending: true,
-          isRepeated: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      },
+    const attempt = await this.attempts.findOne({
+      where: { id, userId }, relations: ['question', 'mockAttempt'], select: { ...RESULT, mockAttempt: { id: true, status: true } },
     });
-    if (!attempt) throw new NotFoundException('Attempt not found');
+    if (!attempt) throw new NotFoundException('Không tìm thấy bài làm');
+    if (attempt.mockAttempt?.status === MockTestAttemptStatus.IN_PROGRESS) delete attempt.question;
     return attempt;
   }
 
-  async getAttemptsByQuestion(questionId: string, userId: string) {
-    return this.attemptRepo.find({
-      where: { questionId, userId },
-      select: {
-        id: true,
-        userId: true,
-        questionId: true,
-        audioUrl: true,
-        textAnswer: true,
-        selectedAnswers: true,
-        totalScore: true,
-        scoreBreakdown: true,
-        feedback: true,
-        tutorTip: true,
-        wordErrors: true,
-        vocabSuggestions: true,
-        transcription: true,
-        status: true,
-        duration: true,
-        createdAt: true,
-      },
-      order: { createdAt: 'DESC' },
-      take: 10,
-    });
+  getAttemptsByQuestion(questionId: string, userId: string) {
+    return this.attempts.find({ where: { questionId, userId }, select: RESULT, order: { createdAt: 'DESC' }, take: 10 });
   }
 
   async pollScore(id: string, userId: string) {
-    const attempt = await this.attemptRepo.findOne({
-      where: { id, userId },
-      select: {
-        id: true,
-        status: true,
-        totalScore: true,
-        scoreBreakdown: true,
-        feedback: true,
-        transcription: true,
-        tutorTip: true,
-        wordErrors: true,
-        vocabSuggestions: true,
-      },
-    });
-    if (!attempt) throw new NotFoundException();
-    return {
-      id: attempt.id,
-      status: attempt.status,
-      totalScore: attempt.totalScore,
-      scoreBreakdown: attempt.scoreBreakdown,
-      feedback: attempt.feedback,
-      transcription: attempt.transcription,
-      tutorTip: attempt.tutorTip,
-      wordErrors: attempt.wordErrors,
-      vocabSuggestions: attempt.vocabSuggestions,
-    };
+    const attempt = await this.attempts.findOne({ where: { id, userId }, select: RESULT });
+    if (!attempt) throw new NotFoundException('Không tìm thấy bài làm');
+    return attempt;
   }
 
-  async getAttemptAudio(id: string, userId: string): Promise<Buffer | null> {
-    const attempt = await this.attemptRepo.findOne({ where: { id, userId } });
-    if (!attempt) throw new NotFoundException();
-    return this.storageService.getAudioData(id);
+  async getAttemptAudio(id: string, userId?: string): Promise<Buffer | null> {
+    if (!(await this.attempts.exists({ where: { id, ...(userId && { userId }) } }))) throw new NotFoundException('Không tìm thấy bài làm');
+    return this.storage.getAudioData(id);
   }
 }
+
+const columns = (r: ScoreOutput) => ({
+  totalScore: r.totalScore, maxScore: r.maxScore, scoreRatio: r.scoreRatio, scoreBreakdown: r.scoreBreakdown, feedback: r.feedback,
+  tutorTip: r.tutorTip, wordErrors: r.wordErrors, vocabSuggestions: r.vocabSuggestions, transcription: r.transcription ?? null,
+  evidence: r.evidence, scoredBy: r.scoredBy, rubricVersion: r.rubricVersion,
+});

@@ -1,17 +1,15 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { MockTestController } from './mock-test.controller';
-import { MockTestService } from './mock-test.service';
-import { MockTest, MockTestAttempt } from './mock-test.entity';
+import { AttemptsModule } from '../attempts/attempts.module';
 import { Question } from '../questions/question.entity';
-import { Attempt } from '../attempts/attempt.entity';
-import { AiScoringModule } from '../ai-scoring/ai-scoring.module';
+import { UsersModule } from '../users/users.module';
+import { MockResultModule } from './mock-result.module';
+import { MockTestController } from './mock-test.controller';
+import { MockTest, MockTestAttempt } from './mock-test.entity';
+import { MockTestService } from './mock-test.service';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([MockTest, MockTestAttempt, Question, Attempt]),
-    AiScoringModule,
-  ],
+  imports: [TypeOrmModule.forFeature([MockTest, MockTestAttempt, Question]), AttemptsModule, MockResultModule, UsersModule],
   controllers: [MockTestController],
   providers: [MockTestService],
 })

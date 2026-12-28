@@ -30,6 +30,7 @@ export class QuestionsService {
     query: Pick<QuestionListQuery, 'skill' | 'type' | 'level' | 'isTrending' | 'isRepeated' | 'search'>,
   ) {
     const { skill, type, level, isTrending, isRepeated, search } = query;
+    qb.andWhere('q.isArchived = false');
     if (skill) qb.andWhere('q.skill = :skill', { skill });
     if (type) qb.andWhere('q.type = :type', { type });
     /** RFIB* = Reading FIB (kéo thả), RWFIB* = R&W FIB (dropdown) — lọc theo mã tránh trùng type trong DB làm lệch drawer */
@@ -63,24 +64,7 @@ export class QuestionsService {
 
     const [questions, total] = await qb.getManyAndCount();
 
-    // If userId provided, attach user's score for each question
-    let questionsWithScore = questions;
-    if (userId) {
-      questionsWithScore = await Promise.all(
-        questions.map(async (q) => {
-          const lastAttempt = await this.attemptRepo.findOne({
-            where: { questionId: q.id, userId, status: 'SCORED' as any },
-            order: { createdAt: 'DESC' },
-          });
-          const score = lastAttempt?.totalScore;
-          return {
-            ...q,
-            userScore: score ?? 0,
-            ...(lastAttempt ? { latestScore: score } : {}),
-          };
-        }),
-      );
-    }
+    let questionsWithScore = userId ? await this.withLatestScore(questions, userId) : questions;
 
     if (query.withPosition === 'true' && query.type && questions.length > 0) {
       // Rank against the complete question type before search, difficulty or pagination.
@@ -127,20 +111,22 @@ export class QuestionsService {
       throw new NotFoundException('No question matches the filters');
     }
 
-    if (userId) {
-      const lastAttempt = await this.attemptRepo.findOne({
-        where: { questionId: q.id, userId, status: 'SCORED' as any },
-        order: { createdAt: 'DESC' },
-      });
-      const score = lastAttempt?.totalScore;
-      return {
-        ...q,
-        userScore: score ?? 0,
-        ...(lastAttempt ? { latestScore: score } : {}),
-      };
-    }
+    return userId ? (await this.withLatestScore([q], userId))[0] : q;
+  }
 
-    return q;
+  private async withLatestScore<T extends Question>(questions: T[], userId: string) {
+    const rows = questions.length
+      ? await this.attemptRepo.query(
+          `SELECT DISTINCT ON ("questionId") "questionId", "totalScore", "maxScore", "scoreRatio" FROM attempts
+           WHERE "userId" = $1 AND "questionId" = ANY($2) AND status = 'SCORED' ORDER BY "questionId", "createdAt" DESC`,
+          [userId, questions.map((q) => q.id)],
+        )
+      : [];
+    const latest = new Map<string, any>(rows.map((r) => [r.questionId, r]));
+    return questions.map((q) => {
+      const a = latest.get(q.id);
+      return a ? { ...q, latestScore: a.totalScore, latestMaxScore: a.maxScore, latestRatio: a.scoreRatio } : { ...q };
+    });
   }
 
   async findOne(id: string) {
@@ -154,53 +140,14 @@ export class QuestionsService {
     return q;
   }
 
-  async getBySkill(skill: QuestionSkill) {
-    // Group by type with counts and user progress
-    const types = await this.questionRepo
-      .createQueryBuilder('q')
-      .select('q.type', 'type')
-      .addSelect('COUNT(*)', 'total')
-      .where('q.skill = :skill', { skill })
-      .groupBy('q.type')
-      .getRawMany();
-    return types;
-  }
-
   async getSkillProgress(skill: QuestionSkill, userId: string) {
-    const questions = await this.questionRepo.find({ where: { skill } });
-    const qids = questions.map((q) => q.id);
-    /** Có attempt (mọi trạng thái) = đã làm — gồm SCORING/ERROR để không tụt về 0 khi chấm chậm */
-    let attemptedIds = new Set<string>();
-    if (qids.length) {
-      const rows = await this.attemptRepo.find({
-        where: { userId, questionId: In(qids) },
-        select: ['questionId'],
-      });
-      attemptedIds = new Set(rows.map((r) => r.questionId));
-    }
-
-    const byType: Record<string, { total: number; done: number }> = {};
-    for (const q of questions) {
-      if (!byType[q.type]) byType[q.type] = { total: 0, done: 0 };
-      byType[q.type].total++;
-      if (attemptedIds.has(q.id)) byType[q.type].done++;
-    }
-    return byType;
-  }
-
-  async create(dto: Partial<Question>) {
-    const q = this.questionRepo.create(dto);
-    return this.questionRepo.save(q);
-  }
-
-  async update(id: string, dto: Partial<Question>) {
-    await this.questionRepo.update(id, dto);
-    return this.findOne(id);
-  }
-
-  async delete(id: string) {
-    await this.questionRepo.delete(id);
-    return { deleted: true };
+    // An answer counts as done whatever its scoring status, so slow scoring does not lower the number.
+    const rows: { type: string; total: number; done: number }[] = await this.questionRepo.query(
+      `SELECT q.type, COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM attempts a WHERE a."questionId" = q.id AND a."userId" = $2))::int AS done
+       FROM questions q WHERE q.skill::text = $1 AND NOT q."isArchived" GROUP BY q.type`, [skill, userId],
+    );
+    return Object.fromEntries(rows.map(({ type, total, done }) => [type, { total, done }]));
   }
 
   async findByIds(ids: string[]) {
@@ -210,7 +157,7 @@ export class QuestionsService {
 
   async getAdjacentQuestion(currentCode: string, direction: 'prev' | 'next', type: QuestionType) {
     const questions = await this.questionRepo.find({
-      where: { type },
+      where: { type, isArchived: false },
       order: { code: 'ASC' },
       select: ['id', 'code'],
     });

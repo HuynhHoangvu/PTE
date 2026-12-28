@@ -23,16 +23,25 @@ export class Payment {
   userId: string;
 
   @Column()
-  planName: string; // '20 ngày', '150 ngày', '300 ngày'
+  planName: string;
 
-  @Column()
+  /** Only on orders for the old day plans. */
+  @Column({ type: 'int', nullable: true })
   durationDays: number;
+
+  /** Copied from the pack when the order is made, so later price edits do not change it. */
+  @Column({ type: 'int', nullable: true })
+  credits: number;
+
+  @Column({ type: 'uuid', nullable: true })
+  packId: string;
 
   @Column()
   amountVnd: number;
 
+  /** What the learner types in the bank transfer; identifies the order. */
   @Column()
-  transferContent: string; // "FLY NGUYEN VAN A 20N"
+  transferContent: string;
 
   @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING })
   status: PaymentStatus;

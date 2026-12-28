@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15-alpine
@@ -8,7 +6,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 123456
       POSTGRES_DB: fly_edu
-    # 5433 tránh trùng PostgreSQL cài trên Windows (TablePlus `fly_edu` thường dùng 5432)
+    # 5433 avoids a clash with a PostgreSQL installed on the host
     ports:
       - "5433:5432"
     volumes:
@@ -34,9 +32,13 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: 123456
       DB_DATABASE: fly_edu
-      JWT_SECRET: fly_edu_super_secret_key_change_in_production
-      JWT_EXPIRES_IN: 7d
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      JWT_SECRET: ${JWT_SECRET:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      BANK_NAME: ${BANK_NAME:-}
+      BANK_ACCOUNT: ${BANK_ACCOUNT:-}
+      BANK_HOLDER: ${BANK_HOLDER:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       PYTHON_SCORER_URL: http://python-scorer:8001
       FRONTEND_URL: http://localhost:5173
     ports:
@@ -57,7 +59,7 @@ services:
       dockerfile: Dockerfile
     container_name: pte_python_scorer
     environment:
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "8001:8001"
     volumes:

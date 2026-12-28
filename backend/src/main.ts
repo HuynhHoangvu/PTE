@@ -2,13 +2,15 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { configure } from './configure';
 import { join } from 'path';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Question imports are larger than the 100 kB default.
+  app.useBodyParser('json', { limit: '5mb' });
 
   // Serve uploaded audio files
   app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
@@ -25,20 +27,10 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // Global validation pipe
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: false,
-    }),
-  );
-
   // Health check endpoint for Railway (must be before global prefix)
   app.getHttpAdapter().get('/', (_req, res: any) => res.send('OK'));
 
-  // Global prefix
-  app.setGlobalPrefix('api');
+  configure(app);
 
   // Swagger
   const config = new DocumentBuilder()

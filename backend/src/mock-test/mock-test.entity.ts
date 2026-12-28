@@ -26,11 +26,14 @@ export class MockTest {
     listening: string[];
   };
 
-  @Column({ default: 180 }) // 3 hours in minutes
+  @Column({ default: 135 })
   durationMinutes: number;
 
   @Column({ default: true })
   isActive: boolean;
+
+  @Column({ default: false })
+  isArchived: boolean;
 
   @Column({ nullable: true })
   updatedYear: string;
@@ -63,7 +66,7 @@ export class MockTestAttempt {
   @Column()
   userId: string;
 
-  @ManyToOne(() => MockTest, (m) => m.attempts, { onDelete: 'CASCADE' })
+  @ManyToOne(() => MockTest, (m) => m.attempts, { onDelete: 'RESTRICT' })
   @JoinColumn()
   mockTest: MockTest;
 
@@ -87,11 +90,15 @@ export class MockTestAttempt {
 
   @Column({ type: 'jsonb', nullable: true })
   sectionScores: {
-    speaking: number;
-    writing: number;
-    reading: number;
-    listening: number;
+    speaking: number | null;
+    writing: number | null;
+    reading: number | null;
+    listening: number | null;
   };
+
+  /** Null on results made before items were stored one by one. */
+  @Column({ nullable: true })
+  rubricVersion: string;
 
   // Time remaining in seconds when saved
   @Column({ nullable: true })

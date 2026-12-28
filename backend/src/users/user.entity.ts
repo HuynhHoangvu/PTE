@@ -4,7 +4,7 @@ import {
 } from 'typeorm';
 import { Exclude } from 'class-transformer';
 import { Attempt } from '../attempts/attempt.entity';
-import { MockTestAttempt } from '../mock-test/mock-test-attempt.entity';
+import { MockTestAttempt } from '../mock-test/mock-test.entity';
 
 export enum UserPlan {
   FREE = 'free',
@@ -63,6 +63,10 @@ export class User {
 
   @Column({ nullable: true, type: 'timestamp' })
   premiumUntil: Date;
+
+  /** AI scorings left. `update: false` keeps user.save() from writing back an old balance; CreditsService uses SQL. */
+  @Column({ default: 10, update: false })
+  scoringCredits: number;
 
   @Column({ default: 0 })
   totalAttempts: number;

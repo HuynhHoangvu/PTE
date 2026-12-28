@@ -1,18 +1,24 @@
 import {
   Entity, PrimaryGeneratedColumn, Column,
-  CreateDateColumn, ManyToOne, JoinColumn,
+  CreateDateColumn, ManyToOne, JoinColumn, Index,
 } from 'typeorm';
 import { User } from '../users/user.entity';
 import { Question } from '../questions/question.entity';
+import { MockTestAttempt } from '../mock-test/mock-test.entity';
 
 export enum AttemptStatus {
   PENDING = 'PENDING',
   SCORING = 'SCORING',
   SCORED = 'SCORED',
   ERROR = 'ERROR',
+  /** Saved during a mock test, waiting for a scoring credit. */
+  UNSCORED = 'UNSCORED',
 }
 
 @Entity('attempts')
+@Index('IDX_attempts_user_created', ['userId', 'createdAt'])
+@Index('IDX_attempts_question', ['questionId'])
+@Index('UQ_attempts_mock_item', ['mockAttemptId', 'questionId'], { unique: true, where: '"mockAttemptId" IS NOT NULL' })
 export class Attempt {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -24,7 +30,7 @@ export class Attempt {
   @Column()
   userId: string;
 
-  @ManyToOne(() => Question, (q) => q.attempts, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Question, (q) => q.attempts, { onDelete: 'RESTRICT' })
   @JoinColumn()
   question: Question;
 
@@ -51,17 +57,42 @@ export class Attempt {
   @Column({ type: 'float', nullable: true })
   totalScore: number;
 
+  /** Points the question is worth. Null on old attempts whose scale is unknown. */
+  @Column({ type: 'float', nullable: true })
+  maxScore: number;
+
+  /** totalScore / maxScore. Null means "do not count this in averages". */
+  @Column({ type: 'float', nullable: true })
+  scoreRatio: number;
+
+  /** Trait marks with their maxima: { content: 4, content_max: 6, ... } */
   @Column({ type: 'jsonb', nullable: true })
-  scoreBreakdown: {
-    pronunciation?: number;
-    fluency?: number;
-    content?: number;
-    grammar?: number;
-    vocabulary?: number;
-    spelling?: number;
-    form?: number;
-    development?: number;
-  };
+  scoreBreakdown: Record<string, any>;
+
+  @Column({ nullable: true })
+  rubricVersion: string;
+
+  /** code | ai | offline | human */
+  @Column({ nullable: true })
+  scoredBy: string;
+
+  /** What the marks are based on: quotes, missed words, phone scores. */
+  @Column({ type: 'jsonb', nullable: true })
+  evidence: Record<string, any>;
+
+  @ManyToOne(() => MockTestAttempt, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'mockAttemptId' })
+  mockAttempt: MockTestAttempt;
+
+  @Column({ type: 'uuid', nullable: true })
+  mockAttemptId: string;
+
+  /** Ledger entry that paid for the current scoring run. */
+  @Column({ type: 'varchar', nullable: true })
+  chargeRef: string;
+
+  @Column({ type: 'timestamp', nullable: true })
+  scoringStartedAt: Date;
 
   // AI feedback text
   @Column({ type: 'text', nullable: true })

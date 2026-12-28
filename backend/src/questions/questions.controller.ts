@@ -1,7 +1,8 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, Query,
+  Controller, Get, Param, Query,
   UseGuards, Request,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { QuestionsService, QuestionListQuery } from './questions.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -23,7 +24,7 @@ export class QuestionsController {
   // Must be before :id to avoid conflict
   @Get('by-ids')
   findByIds(@Query('ids') ids: string) {
-    const idList = ids ? ids.split(',').filter(Boolean) : [];
+    const idList = ids ? ids.split(',').filter((id) => isUUID(id)).slice(0, 200) : [];
     return this.questionsService.findByIds(idList);
   }
 
@@ -50,20 +51,5 @@ export class QuestionsController {
     @Query('type') type: QuestionType,
   ) {
     return this.questionsService.getAdjacentQuestion(code, direction, type);
-  }
-
-  @Post()
-  create(@Body() dto: any) {
-    return this.questionsService.create(dto);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: any) {
-    return this.questionsService.update(id, dto);
-  }
-
-  @Delete(':id')
-  delete(@Param('id') id: string) {
-    return this.questionsService.delete(id);
   }
 }

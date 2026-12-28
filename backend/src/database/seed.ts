@@ -2,23 +2,12 @@ import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import * as dotenv from 'dotenv';
 import { join } from 'path';
-import * as bcrypt from 'bcryptjs';
+import { databaseOptions } from './typeorm.options';
 import { Question, QuestionSkill, QuestionType, QuestionLevel } from '../questions/question.entity';
-import { User, UserPlan } from '../users/user.entity';
 
 dotenv.config({ path: join(__dirname, '../../.env') });
 
-const ds = new DataSource({
-  type: 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT) || 5432,
-  username: process.env.DB_USERNAME || 'postgres',
-  password: process.env.DB_PASSWORD || 'password',
-  database: process.env.DB_DATABASE || 'fly_edu',
-  entities: [join(__dirname, '../**/*.entity.{ts,js}')],
-  synchronize: false,
-  logging: false,
-});
+const ds = new DataSource(databaseOptions());
 
 const questions: Partial<Question>[] = [
   // ═══════════════════════════════════════════════════════════════
@@ -1131,43 +1120,6 @@ const questions: Partial<Question>[] = [
 async function seed() {
   await ds.initialize();
   console.log('✅ Database connected');
-
-  // Seed admin user
-  const userRepo = ds.getRepository(User);
-  const adminEmail = 'admin@flyedu.com';
-  const existingAdmin = await userRepo.findOne({ where: { email: adminEmail } });
-  if (!existingAdmin) {
-    const hashed = await bcrypt.hash('Admin@123', 10);
-    await userRepo.save(userRepo.create({
-      email: adminEmail,
-      fullName: 'Admin',
-      password: hashed,
-      plan: UserPlan.PREMIUM,
-    }));
-    console.log('✅ Admin user created: admin@flyedu.com / Admin@123');
-  } else {
-    console.log('⏭ Admin user already exists, skipped');
-  }
-
-  // Seed demo user (reset password)
-  const demoEmail = 'vu@gmail.com';
-  let demoUser = await userRepo.findOne({ where: { email: demoEmail } });
-  if (!demoUser) {
-    const hashed = await bcrypt.hash('123456', 10);
-    demoUser = await userRepo.save(userRepo.create({
-      email: demoEmail,
-      fullName: 'Vũ Nguyễn',
-      password: hashed,
-      plan: UserPlan.FREE,
-    }));
-    console.log('✅ Demo user created: vu@gmail.com / 123456');
-  } else {
-    // Reset password for existing user
-    const hashed = await bcrypt.hash('123456', 10);
-    demoUser.password = hashed;
-    await userRepo.save(demoUser);
-    console.log('✅ Demo user password reset: vu@gmail.com / 123456');
-  }
 
   // Seed questions
   const repo = ds.getRepository(Question);

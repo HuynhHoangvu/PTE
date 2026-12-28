@@ -86,6 +86,10 @@ export class Question {
   @Column({ type: 'jsonb', nullable: true })
   correctAnswer: any;
 
+  /** What the audio says. Filled in by an editor or on first scoring. */
+  @Column({ type: 'text', nullable: true })
+  transcript: string;
+
   // Suggested answer / sample answer text
   @Column({ type: 'text', nullable: true })
   suggestedAnswer: string;
@@ -102,6 +106,10 @@ export class Question {
 
   @Column({ default: false })
   isRepeated: boolean;
+
+  /** Hidden from learners; old attempts keep pointing to it. */
+  @Column({ default: false })
+  isArchived: boolean;
 
   // Timer in seconds (preparation time)
   @Column({ default: 0 })

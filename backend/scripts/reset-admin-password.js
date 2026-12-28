@@ -10,8 +10,9 @@ async function main() {
   const client = new Client({ connectionString: databaseUrl });
   await client.connect();
 
-  const email = process.env.RESET_EMAIL || 'admin@flyedu.com';
-  const plainPassword = process.env.RESET_PASSWORD || 'Fly2026$$';
+  const email = process.env.RESET_EMAIL;
+  const plainPassword = process.env.RESET_PASSWORD;
+  if (!email || !plainPassword) throw new Error('Set RESET_EMAIL and RESET_PASSWORD');
   const hash = await bcrypt.hash(plainPassword, 10);
 
   const before = await client.query(

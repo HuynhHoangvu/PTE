@@ -1,110 +1,44 @@
-import {
-  Controller, Post, Get, Patch, Param, Body,
-  UseGuards, Request, NotFoundException, ForbiddenException,
-} from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Payment, PaymentStatus } from './payment.entity';
-import { User, UserPlan, UserRole } from '../users/user.entity';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Request, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { CreditsService } from '../credits/credits.service';
+import { CreateOrderDto } from './payments.dto';
+import { PaymentsService } from './payments.service';
 
-const PLANS = [
-  { name: '20 ngày',  durationDays: 20,  amountVnd: 249000  },
-  { name: '150 ngày', durationDays: 150, amountVnd: 1249000 },
-  { name: '300 ngày', durationDays: 300, amountVnd: 2499000 },
-];
-
-function buildTransferContent(fullName: string, days: number): string {
-  // Format: "FLY FIRSTNAME XDAY", max ~25 chars for bank transfer
-  const firstName = fullName.trim().split(' ').pop()?.toUpperCase() || 'USER';
-  const code = `FLY ${firstName} ${days}N`;
-  return code.substring(0, 25);
-}
-
+@ApiTags('Credits and payments')
 @Controller('payments')
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
 export class PaymentsController {
-  constructor(
-    @InjectRepository(Payment) private paymentRepo: Repository<Payment>,
-    @InjectRepository(User) private userRepo: Repository<User>,
-  ) {}
+  constructor(private payments: PaymentsService, private credits: CreditsService) {}
 
-  @Post('create')
-  async createPayment(@Request() req, @Body() body: { planIndex: number }) {
-    const plan = PLANS[body.planIndex];
-    if (!plan) throw new NotFoundException('Invalid plan');
+  @Get('credits')
+  balance(@Request() req) {
+    return this.credits.status(req.user.userId);
+  }
 
-    const user = await this.userRepo.findOne({ where: { id: req.user.userId } });
-    if (!user) throw new NotFoundException('User not found');
+  @Get('credits/history')
+  history(@Request() req) {
+    return this.credits.history(req.user.userId);
+  }
 
-    const transferContent = buildTransferContent(user.fullName, plan.durationDays);
-
-    const payment = this.paymentRepo.create({
-      userId: user.id,
-      planName: plan.name,
-      durationDays: plan.durationDays,
-      amountVnd: plan.amountVnd,
-      transferContent,
-    });
-    await this.paymentRepo.save(payment);
-    return payment;
+  @Get('shop')
+  shop() {
+    return this.payments.shop();
   }
 
   @Get('my')
-  async getMyPayments(@Request() req) {
-    return this.paymentRepo.find({
-      where: { userId: req.user.userId },
-      order: { createdAt: 'DESC' },
-    });
+  mine(@Request() req) {
+    return this.payments.mine(req.user.userId);
   }
 
-  // ── Admin endpoints ──────────────────────────────────────────────────────
-  @Get('admin/all')
-  async adminListAll(@Request() req) {
-    if (req.user.role !== UserRole.ADMIN) throw new ForbiddenException('Admin only');
-    return this.paymentRepo.find({
-      relations: ['user'],
-      order: { createdAt: 'DESC' },
-    });
+  @Post()
+  order(@Request() req, @Body() body: CreateOrderDto) {
+    return this.payments.order(req.user.userId, body.packId);
   }
 
-  @Patch('admin/:id/verify')
-  async adminVerify(@Request() req, @Param('id') id: string) {
-    if (req.user.role !== UserRole.ADMIN) throw new ForbiddenException('Admin only');
-
-    const payment = await this.paymentRepo.findOne({ where: { id }, relations: ['user'] });
-    if (!payment) throw new NotFoundException('Payment not found');
-
-    payment.status = PaymentStatus.VERIFIED;
-    payment.verifiedAt = new Date();
-    await this.paymentRepo.save(payment);
-
-    // Update user plan
-    const user = payment.user;
-    user.plan = UserPlan.PREMIUM;
-    const now = new Date();
-    const expiry = new Date(now);
-    expiry.setDate(expiry.getDate() + payment.durationDays);
-    (user as any).premiumUntil = expiry;
-    await this.userRepo.save(user);
-
-    return { success: true, payment };
-  }
-
-  @Patch('admin/:id/reject')
-  async adminReject(
-    @Request() req,
-    @Param('id') id: string,
-    @Body() body: { note?: string },
-  ) {
-    if (req.user.role !== UserRole.ADMIN) throw new ForbiddenException('Admin only');
-
-    const payment = await this.paymentRepo.findOne({ where: { id } });
-    if (!payment) throw new NotFoundException('Payment not found');
-
-    payment.status = PaymentStatus.REJECTED;
-    if (body.note) payment.adminNote = body.note;
-    await this.paymentRepo.save(payment);
-    return { success: true, payment };
+  @Post(':id/cancel')
+  cancel(@Request() req, @Param('id', ParseUUIDPipe) id: string) {
+    return this.payments.cancel(id, req.user.userId);
   }
 }
