@@ -1381,8 +1381,8 @@ export default function AdminPage() {
   const { data: adminStats } = useQuery({ queryKey: ["admin-stats"], queryFn: adminApi.getStats });
 
   const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
-    { key: "dashboard",    label: "Dashboard",          icon: BarChart3     },
-    { key: "questions",    label: "Question Bank",      icon: ClipboardList },
+    { key: "dashboard",    label: "Tổng quan",          icon: BarChart3     },
+    { key: "questions",    label: "Ngân hàng câu hỏi",  icon: ClipboardList },
     { key: "mock-tests",   label: "Quản lý Đề thi",     icon: BookOpen      },
     { key: "ai-scoring",   label: "Chấm điểm & AI",     icon: Bot           },
     { key: "users",        label: "Người dùng",         icon: Users         },
@@ -1392,7 +1392,7 @@ export default function AdminPage() {
     <MainLayout>
       <div className="min-h-screen bg-brand-cream pb-12">
         {/* Header & Tabs */}
-        <div className="bg-white border-b border-gray-100 sticky top-14 z-20">
+        <div className="bg-white border-b border-gray-100 sm:sticky sm:top-14 sm:z-20">
           {/* Header */}
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8">
             <div className="flex items-center gap-3">
@@ -1411,8 +1411,8 @@ export default function AdminPage() {
           </div>
 
           {/* Tabs Bar */}
-          <div className="px-4 sm:px-8 overflow-x-auto">
-            <div className="flex gap-1 min-w-max pb-0.5">
+          <div className="px-4 sm:px-8">
+            <div className="flex flex-wrap gap-1 pb-0.5">
               {TABS.map(({ key, label, icon: Icon }) => (
                 <button key={key} onClick={() => setTab(key)}
                   className={clsx("flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-colors",

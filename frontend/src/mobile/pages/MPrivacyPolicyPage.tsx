@@ -48,10 +48,10 @@ export function MPrivacyPolicyPage() {
                 Để vận hành các tính năng AI (như chấm điểm tự động bài nói Speaking), ứng dụng của chúng tôi có tích hợp và truyền tải một số dữ liệu nhất định của người dùng đến nhà cung cấp dịch vụ AI của bên thứ ba.
               </p>
               <ul className="list-disc pl-5 space-y-1 mt-1">
-                <li><strong>Dữ liệu nào được gửi đi:</strong> Khi bạn tương tác với các tính năng AI hoặc thực hiện ghi âm bài nói (Speaking), tệp dữ liệu âm thanh giọng nói của bạn sẽ được truyền đi. Chúng tôi không gửi bất kỳ dữ liệu nền, thông tin tài khoản hoặc thông tin tài chính cá nhân nào khác.</li>
-                <li><strong>Dữ liệu được gửi đến ai:</strong> Dữ liệu này được gửi một cách an toàn đến đối tác xử lý AI bên thứ ba đáng tin cậy của chúng tôi: <strong>OpenAI, LLC</strong>.</li>
+                <li><strong>Dữ liệu nào được gửi đi:</strong> Bản ghi âm bài Speaking, văn bản chép lại và bài viết bạn nộp để chấm, kèm nội dung câu hỏi. Chúng tôi không gửi kèm thông tin tài khoản hay thông tin tài chính.</li>
+                <li><strong>Dữ liệu được gửi đến ai:</strong> Nhận dạng giọng nói chạy trên máy chủ Whisper do chúng tôi vận hành. Để chấm điểm, dữ liệu được gửi đến <strong>Google (Gemini API)</strong>.</li>
                 <li><strong>Mục đích xử lý dữ liệu:</strong> Dữ liệu được sử dụng duy nhất cho mục đích xử lý yêu cầu của bạn, phân tích phát âm, phản hồi lỗi sai từ AI theo thời gian thực và cung cấp chức năng cốt lõi của tính năng luyện thi trong ứng dụng.</li>
-                <li><strong>Bảo mật và Bảo vệ dữ liệu:</strong> Chúng tôi đảm bảo đối tác AI bên thứ ba cung cấp các tiêu chuẩn bảo vệ quyền riêng tư tương đương. Dữ liệu truyền đi được mã hóa an toàn và theo thỏa thuận của chúng tôi với nhà cung cấp, các dữ liệu này sẽ <strong>không</strong> được sử dụng để huấn luyện (train) các mô hình học máy công khai của họ.</li>
+                <li><strong>Bảo mật và Bảo vệ dữ liệu:</strong> Dữ liệu được truyền qua kết nối mã hóa. Việc Google lưu giữ và sử dụng dữ liệu tuân theo <a className="underline" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Điều khoản Gemini API</a>.</li>
               </ul>
             </div>
 
@@ -61,10 +61,10 @@ export function MPrivacyPolicyPage() {
                 To power our AI features (such as Speaking AI grading), our application integrates and transmits certain user data to third-party AI service providers.
               </p>
               <ul className="list-disc pl-5 space-y-1 mt-1">
-                <li><strong>What data is sent:</strong> When you interact with our AI features or record your speech for Speaking exercises, your voice recording audio data is transmitted. We do not transmit any other personal background data, accounts, or financial information.</li>
-                <li><strong>Who the data is sent to:</strong> This data is securely sent to our trusted third-party AI processing partner: <strong>OpenAI, LLC</strong>.</li>
+                <li><strong>What data is sent:</strong> Your Speaking voice recordings, their transcripts and the written answers you submit for scoring, together with the question text. We do not attach account or financial information.</li>
+                <li><strong>Who the data is sent to:</strong> Speech recognition runs on a Whisper server that we operate. For scoring, data is sent to <strong>Google (Gemini API)</strong>.</li>
                 <li><strong>Purpose of data processing:</strong> The data is used solely to process your requests, analyze your pronunciation, generate real-time AI feedback, and deliver the core functionality of the AI features within the app.</li>
-                <li><strong>Data Protection & Security:</strong> We ensure that our third-party AI partner provides the same or equal levels of privacy protections. Your transmitted data is handled securely, encrypted in transit, and according to our agreement with the provider, your inputs will <strong>not</strong> be used to train their public machine learning models without your explicit consent.</li>
+                <li><strong>Data Protection & Security:</strong> Data is encrypted in transit. Retention and use by Google follow the <a className="underline" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Gemini API Terms</a>.</li>
               </ul>
             </div>
           </div>
@@ -80,7 +80,7 @@ export function MPrivacyPolicyPage() {
           </p>
 
           <p className="mt-8 text-xs text-gray-500 italic">
-            Cập nhật lần cuối: Tháng 5 năm 2026. Nếu bạn có thắc mắc, vui lòng liên hệ với bộ phận hỗ trợ của PTE Study.
+            Cập nhật lần cuối: Tháng 12 năm 2026. Nếu bạn có thắc mắc, vui lòng liên hệ với bộ phận hỗ trợ của PTE Study.
           </p>
         </div>
       </div>

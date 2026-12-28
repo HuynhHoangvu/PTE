@@ -21,15 +21,15 @@ export function AIConsentModal({ isOpen, onAccept, onDecline }: AIConsentModalPr
         </h3>
         <div className="space-y-2 text-sm leading-relaxed text-gray-600">
           <p>
-            Để chấm điểm và sửa lỗi phát âm phần thi <strong>Speaking</strong>, ứng dụng sẽ ghi âm giọng nói của bạn và gửi dữ liệu âm thanh này sang dịch vụ trí tuệ nhân tạo (AI) của bên thứ ba (OpenAI Whisper & GPT).
+            Để chấm điểm và sửa lỗi phát âm phần thi <strong>Speaking</strong>, ứng dụng sẽ ghi âm giọng nói của bạn và gửi đến máy chủ nhận dạng giọng nói của chúng tôi (Whisper). Bản ghi âm và văn bản chép lại có thể được gửi tiếp đến <strong>Google (Gemini API)</strong> để chấm điểm.
           </p>
           <p>
             <strong>Thông tin cam kết bảo mật:</strong>
           </p>
           <ul className="list-disc pl-4 space-y-1">
-            <li>Dữ liệu âm thanh của bạn được truyền tải và lưu trữ an toàn bằng giao thức mã hóa.</li>
-            <li>Dữ liệu chỉ dùng để phân tích và tính toán điểm số bài làm của bạn.</li>
-            <li>Không sử dụng giọng nói của bạn để huấn luyện mô hình AI hoặc chia sẻ cho mục đích thương mại khác.</li>
+            <li>Dữ liệu được truyền qua kết nối mã hóa.</li>
+            <li>Chúng tôi chỉ dùng dữ liệu để chấm điểm và phản hồi bài làm của bạn.</li>
+            <li>Việc Google xử lý dữ liệu tuân theo Điều khoản Gemini API.</li>
           </ul>
         </div>
         <div className="flex flex-col gap-2 pt-2">

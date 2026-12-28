@@ -60,7 +60,8 @@ function SkillContents({ mobile }: { mobile: boolean }) {
   return (
     <>
       {mobile && <MobileBackHeader title={vi ? 'Ngân hàng câu hỏi' : 'Question bank'} onBack={() => navigate('/practice')} />}
-      <div className={mobile ? 'practice-mobile-body' : undefined}>
+      {/* no top padding here: this route sits inside MobileShell, which already clears the fixed header */}
+      <div>
         <div className="notebook-page space-y-5">
           <div className="study-hero flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
             <div>

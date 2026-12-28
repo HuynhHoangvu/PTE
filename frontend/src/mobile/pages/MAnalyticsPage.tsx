@@ -50,7 +50,7 @@ function RadarChart({
   };
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <svg width={size + 60} height={size + 32} viewBox={`-30 -16 ${size + 60} ${size + 32}`} className="h-auto max-w-full">
       {/* Grid polygons */}
       {gridLevels.map((lvl, li) => (
         <polygon
@@ -239,7 +239,7 @@ function AnalyticsContent({ mobile }: { mobile: boolean }) {
               {[
                 { label: "Điểm TB", value: avgOverall, unit: "/90" },
                 { label: "Đã làm", value: totalAttempts, unit: " câu" },
-                { label: "Streak", value: stats?.streakDays || 0, unit: " ngày" },
+                { label: "Chuỗi ngày", value: stats?.streakDays || 0, unit: " ngày" },
               ].map((s, i) => (
                 <React.Fragment key={i}>
                   {i > 0 && <div className="w-px h-8 bg-white/10" />}

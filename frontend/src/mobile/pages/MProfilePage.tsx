@@ -194,7 +194,7 @@ export default function MProfilePage() {
             { 
               label: (
                 <span className="inline-flex items-center gap-0.5">
-                  Streak <Flame size={10} className="text-orange-500" />
+                  Chuỗi ngày <Flame size={10} className="text-orange-500" />
                 </span>
               ), 
               value: `${stats?.streakDays || 0} ${t('common.days')}` 
